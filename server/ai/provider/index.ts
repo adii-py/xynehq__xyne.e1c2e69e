@@ -228,8 +228,13 @@ export const askQuestionInputTokenCount = (
   query: string,
   context: string,
 ): TokenCount => {
+  // Optimization: skip tokenization for empty context
+  if (context === "") {
+    return Math.ceil(query.length / 4)
+  }
+  
   return llama3Tokenizer.encode(
-    "user" + askQuestionSystemPrompt + askQuestionUserPrompt(query, context),
+    askQuestionUserPrompt(query, context),
   ).length
 }
 
