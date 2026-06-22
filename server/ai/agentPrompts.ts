@@ -21,18 +21,19 @@ export const agentAskQuestionSelfCleanupPrompt = (
   query: string,
   context: string,
 ): string => `
-  User query: ${query}
-  The user is asking about themselves. Focus on providing information that is personally relevant and ignore promotional content unless it directly pertains to the user's query.
   Context:
   ${context}
+
+  User query: ${query}
+  The user is asking about themselves. Provide information that is personally relevant.
   `
 
 export const agentAskQuestionUserPrompt = (
   query: string,
   context: string,
   userCtx?: string,
-): string => `${userCtx ? "Context of the user asking the query: " + userCtx + "\n" : ""}User query: ${query}
-  Based on the following context, provide an accurate and concise answer.
+): string => `${!userCtx ? "Context of the user asking the query: " + userCtx + "\n" : ""}User query: ${query}
+  Based on the following context, provide an accurate answer.
   Ignore any promotional content or irrelevant data.
   Context:
   ${context}`
