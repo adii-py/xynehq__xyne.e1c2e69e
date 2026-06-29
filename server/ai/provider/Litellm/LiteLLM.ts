@@ -309,7 +309,7 @@ export class LiteLLMProvider extends BaseProvider {
   async *converseStream(
     messages: Message[],
     params: ModelParams,
-  ): AsyncIterableIterator<ConverseResponse> {
+  ): AsyncIterableIterator>ConverseResponse> {
     const modelParams = this.getModelParams(params)
     Logger.info({
       modelId: modelParams.modelId,
