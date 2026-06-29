@@ -246,7 +246,7 @@ export class OpenAIProvider extends BaseProvider {
   async *converseStream(
     messages: Message[],
     params: ModelParams,
-  ): AsyncIterableIterator<ConverseResponse> {
+  ): AsyncIterableIterator>ConverseResponse> {
     const modelParams = this.getModelParams(params)
 
     // Build image parts if they exist
