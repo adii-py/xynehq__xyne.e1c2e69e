@@ -609,14 +609,27 @@ export const ReasoningSteps = {
   // ── Tool-planning context ─────────────────────────────────────────────────
 
   /** Emitted when the assistant message has planned tool calls (no output yet). */
-  toolPlanningMessage(modelContent: string): ReasoningEventPayload {
-    // Model content is internal; show a neutral planning message instead
+toolPlanningMessage(modelContent: string): ReasoningEventPayload {
+    const indicators = ['search', 'query', 'tool', 'fetch'];
+    const content = modelContent.toLowerCase();
+    
+    const matchedTool = indicators.find(indicator => content.includes(indicator));
+    
+    if (matchedTool) {
+      return {
+        type: ReasoningEventType.ToolSelection,
+        displayText: `Selected ${matchedTool} operation`,
+        stage: "execution",
+        timestamp: Date.now(),
+      };
+    }
+    
     return {
       type: ReasoningEventType.LogMessage,
-      displayText: "Deciding which sources to search.",
+      displayText: content.substring(0, 100),
       stage: "understanding",
       timestamp: Date.now(),
-    }
+    };
   },
 
   /** Emitted when expectations are set before tool calls. */
