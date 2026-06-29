@@ -307,7 +307,7 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
   //   websearch: true,
   //   deepResearch: true,
   //   description: "Designed for quick responses while ensuring solid reasoning.",
-  // },
+// },
   // [Models.Vertex_Claude_3_5_Haiku]: {
   //   actualName: "claude-3-5-haiku@20241022",
   //   labelName: ModelDisplayNames.VERTEX_CLAUDE_3_5_HAIKU,
@@ -529,7 +529,7 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
   //   description: "Tailored for reasoning, coding, and agentic abilities",
   // },
   [Models.LiteLLM_Claude_Sonnet_4_6]: {
-    actualName: "claude-sonnet-4-5",
+    actualName: "claude-sonnet-4",
     labelName: ModelDisplayNames.LITELLM_CLAUDE_SONNET_4_6,
     provider: AIProviders.LiteLLM,
     reasoning: true,
@@ -707,6 +707,7 @@ export const getModelConfigurations = (): Record<
     ...externalConfig,
   }
   return mergedModelConfigurationsCache
+}
 }
 
 export const getModelConfiguration = (
