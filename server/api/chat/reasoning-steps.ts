@@ -630,14 +630,22 @@ export const ReasoningSteps = {
   },
 
   /** Turn-end summary when tools were executed (internal summary, not shown). */
-  turnToolSummary(turnNumber: number): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.TurnCompleted,
-      displayText: "Evaluating what's been found so far.",
-      stage: "analyzing",
-      turnNumber,
+turnToolSummary(turnNumber: number): ReasoningEventPayload {
+    const summary = {
+      type: ReasoningEventType.TurnStarted,
+      displayText: "Beginning tool execution phase.",
+      stage: "executing",
+      turnNumber: turnNumber,
       timestamp: Date.now(),
+    };
+    
+    if (turnNumber === 0) {
+      summary.type = ReasoningEventType.TurnCompleted;
+      summary.displayText = "Evaluating what's been found so far.";
+      summary.stage = "analyzing";
     }
+    
+    return summary;
   },
 
   /** Turn-end with no tools executed. */
