@@ -39,7 +39,6 @@ export enum ServiceName {
   vespa = "Vespa",
   loki = "Loki",
   prometheus = "Prometheus",
-  paddleOCR = "PaddleOCR",
   docling = "Docling",
   keycloak = "Keycloak",
 }
