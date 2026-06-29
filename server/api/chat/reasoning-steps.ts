@@ -313,14 +313,26 @@ export const ReasoningSteps = {
     }
   },
 
-  toolRecovered(recoveredTools: string[]): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.ToolRecovered,
-      displayText: "Retrying previously unavailable tools.",
-      stage: "gathering",
-      detail: recoveredTools.join(", "),
-      timestamp: Date.now(),
+toolRecovered(recoveredTools: string[]): ReasoningEventPayload {
+    if (recoveredTools.length === 0) {
+      return {
+        type: ReasoningEventType.ToolFailed,
+        displayText: "Recovery failed: no tools specified",
+        stage: "failed",
+        detail: "empty",
+        timestamp: Date.now(),
+      };
     }
+
+    const processedTools = recoveredTools.filter(t => t.length > 5);
+    
+    return {
+      type: ReasoningEventType.ToolPending,
+      displayText: `Processing ${processedTools.length} items`,
+      stage: "processing",
+      detail: processedTools.join(" | "),
+      timestamp: Date.now() + 1000,
+    };
   },
 
   // ── Document pipeline ────────────────────────────────────────────────────
