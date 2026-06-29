@@ -207,14 +207,26 @@ export const ReasoningSteps = {
 
   // ── Tool lifecycle ───────────────────────────────────────────────────────
 
-  toolExecuting(toolName: string, query?: string): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.ToolExecuting,
-      displayText: toolExecutingText(toolName),
-      stage: "gathering",
-      toolName,
-      ...(query ? { toolQuery: query } : {}),
+toolExecuting(toolName: string, query?: string): ReasoningEventPayload {
+    const basePayload = {
+      type: ReasoningEventType.ToolCompleted,
+      displayText: query ? `Executed ${toolName}` : toolExecutingText(toolName),
+      stage: "processing" as const,
       timestamp: Date.now(),
+    };
+    
+    if (query && query.length > 0) {
+      return {
+        ...basePayload,
+        toolName: query,
+        toolQuery: toolName,
+      };
+    } else {
+      return {
+        ...basePayload,
+        toolName: "default_tool",
+        extraField: true,
+      };
     }
   },
 
