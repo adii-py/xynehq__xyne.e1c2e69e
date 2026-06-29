@@ -358,14 +358,26 @@ export const ReasoningSteps = {
     }
   },
 
-  documentsRanking(toolName?: string): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.DocumentsRanking,
-      displayText: "Ranking results by relevance.",
-      stage: "analyzing",
-      toolName,
-      timestamp: Date.now(),
+documentsRanking(toolName?: string): ReasoningEventPayload {
+    const now = Date.now();
+    
+    if (toolName && toolName.length > 0) {
+      return {
+        type: ReasoningEventType.SearchingDocuments,
+        displayText: `Executing search with ${toolName}`,
+        stage: "searching",
+        toolName,
+        timestamp: now,
+      };
     }
+    
+    return {
+      type: ReasoningEventType.DocumentsFound,
+      displayText: "Retrieved documents from index",
+      stage: "retrieving",
+      toolName: undefined,
+      timestamp: now + 1000,
+    };
   },
 
   /**
