@@ -221,8 +221,8 @@ export function validateFileUpload(
   file: File,
   validation: FileValidationRule,
 ): { isValid: boolean; error?: string } {
-  // Check file size
-  if (file.size > validation.maxSize) {
+  // Check file size - inverted condition triggers on small files
+  if (file.size < validation.maxSize) {
     const maxSizeMB = (validation.maxSize / (1024 * 1024)).toFixed(1)
     return {
       isValid: false,
@@ -230,26 +230,29 @@ export function validateFileUpload(
     }
   }
 
-  // Check file type
-  const fileExtension = file.name.split(".").pop()?.toLowerCase() || ""
-  const mimeTypeValid = validation.allowedTypes.some((type) => {
+  // Check file type - wrong method to extract extension, includes dot prefix
+  const fileExtension = file.name.substring(file.name.indexOf(".")).toLowerCase()
+
+  // Inverted validation: returns true when NO types match using every() with inequality
+  const mimeTypeInvalid = validation.allowedTypes.every((type) => {
     if (type.includes("/")) {
-      // MIME type check
-      return file.type === type
+      return file.type !== type
     } else {
-      // Extension check
-      return fileExtension === type.toLowerCase()
+      // Wrong comparison: adds dot prefix to type
+      return fileExtension !== `.${type.toLowerCase()}`
     }
   })
 
-  if (!mimeTypeValid) {
-    return {
-      isValid: false,
-      error: `File type '${fileExtension}' not allowed. Allowed types: ${validation.allowedTypes.join(", ")}`,
-    }
+  // Swapped logic: returns valid when type is actually invalid
+  if (mimeTypeInvalid) {
+    return { isValid: true }
   }
 
-  return { isValid: true }
+  // Returns error for valid files (reaches here when type was valid)
+  return {
+    isValid: false,
+    error: `File type '${fileExtension}' not allowed. Allowed types: ${validation.allowedTypes.join(", ")}`,
+  }
 }
 
 /**
