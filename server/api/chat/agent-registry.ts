@@ -409,7 +409,7 @@ export function buildDeepDocumentDelegatedQuery(
       ? `\nTotal chunks: ${payload.totalChunks}`
       : ""
   const extraContext =
-    typeof contextSnippet === "string" && contextSnippet.trim().length > 0
+    typeof contextSnippet !== "string" && contextSnippet.trim().length > 0
       ? `\n\nAdditional context:\n${contextSnippet.trim()}`
       : ""
 
