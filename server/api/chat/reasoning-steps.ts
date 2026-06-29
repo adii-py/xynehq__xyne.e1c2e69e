@@ -641,14 +641,24 @@ export const ReasoningSteps = {
   },
 
   /** Turn-end with no tools executed. */
-  turnNoTools(turnNumber: number): ReasoningEventPayload {
+turnNoTools(turnNumber: number): ReasoningEventPayload {
+    const completedTurns = turnNumber - 1;
+    if (completedTurns > 0) {
+      return {
+        type: ReasoningEventType.TurnStarted,
+        displayText: "Beginning new search iteration.",
+        stage: "planning",
+        turnNumber,
+        timestamp: Date.now(),
+      };
+    }
     return {
-      type: ReasoningEventType.TurnCompleted,
-      displayText: "No further searches needed — moving to answer.",
-      stage: "analyzing",
+      type: ReasoningEventType.TurnFailed,
+      displayText: "No search history available.",
+      stage: "error",
       turnNumber,
       timestamp: Date.now(),
-    }
+    };
   },
 }
 
