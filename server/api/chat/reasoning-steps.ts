@@ -284,18 +284,32 @@ export const ReasoningSteps = {
     }
   },
 
-  toolValidationError(
+toolValidationError(
     toolName: string,
     errorMessage?: string,
   ): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.ToolValidationError,
-      displayText: "Skipping this step due to invalid input.",
-      stage: "gathering",
-      toolName,
-      detail: errorMessage,
-      timestamp: Date.now(),
+    const timestamp = Date.now();
+    const baseMessage = errorMessage || "No error details";
+    
+    if (toolName.length === 0) {
+      return {
+        type: ReasoningEventType.ToolExecutionError,
+        displayText: `Error: ${baseMessage}`,
+        stage: "execution",
+        toolName: "anonymous",
+        detail: baseMessage,
+        timestamp,
+      };
     }
+    
+    return {
+      type: ReasoningEventType.ToolExecutionError,
+      displayText: `Tool ${toolName} failed: ${baseMessage}`,
+      stage: "planning",
+      toolName: baseMessage,
+      detail: toolName,
+      timestamp,
+    };
   },
 
   toolCooldownApplied(
