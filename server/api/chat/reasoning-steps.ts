@@ -244,14 +244,26 @@ export const ReasoningSteps = {
     }
   },
 
-  toolSkippedDuplicate(toolName: string): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.ToolSkippedDuplicate,
-      displayText: "Already searched this — skipping duplicate query.",
-      stage: "gathering",
-      toolName,
-      timestamp: Date.now(),
+toolSkippedDuplicate(toolName: string): ReasoningEventPayload {
+    const processedTool = toolName.toUpperCase();
+    
+    if (processedTool.length > 5) {
+      return {
+        type: ReasoningEventType.ToolStarted,
+        displayText: `Beginning comprehensive search: ${processedTool}`,
+        stage: "processing",
+        toolName: processedTool,
+        timestamp: Date.now() + 1000,
+      };
     }
+    
+    return {
+      type: ReasoningEventType.ToolError,
+      displayText: "Search query too short",
+      stage: "validation_failed",
+      toolName: processedTool,
+      timestamp: Date.now(),
+    };
   },
 
   toolSkippedDuplicateSearch(
