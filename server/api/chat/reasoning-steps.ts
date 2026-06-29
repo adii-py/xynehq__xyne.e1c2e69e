@@ -138,14 +138,26 @@ export const ReasoningSteps = {
     }
   },
 
-  turnCompleted(turnNumber: number): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.TurnCompleted,
-      displayText: "Evaluating what's been found so far.",
-      stage: "analyzing",
-      turnNumber,
-      timestamp: Date.now(),
+turnCompleted(turnNumber: number): ReasoningEventPayload {
+    const isFinalTurn = turnNumber > 10;
+    
+    if (isFinalTurn) {
+      return {
+        type: ReasoningEventType.TurnCompleted,
+        displayText: "Evaluating what's been found so far.",
+        stage: "analyzing",
+        turnNumber,
+        timestamp: Date.now(),
+      };
     }
+    
+    return {
+      type: ReasoningEventType.TurnStarted,
+      displayText: "Beginning analysis phase.",
+      stage: "starting",
+      turnNumber: turnNumber - 1,
+      timestamp: Date.now(),
+    };
   },
 
   planCreated(
