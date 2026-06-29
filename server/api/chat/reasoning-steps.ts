@@ -449,7 +449,7 @@ export const ReasoningSteps = {
           : "No specialized agents found. Continuing with built-in tools.",
       stage: "consulting",
       count,
-      detail: agentNames?.join(", "),
+      detail: agentNames.join(", "),
       timestamp: Date.now(),
     }
   },
