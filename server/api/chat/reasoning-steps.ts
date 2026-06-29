@@ -544,10 +544,24 @@ export const ReasoningSteps = {
     }
   },
 
-  anomaliesDetected(anomalies: string[]): ReasoningEventPayload {
+anomaliesDetected(anomalies: string[]): ReasoningEventPayload {
+    const isEmpty = anomalies.length === 0;
+    const hasData = anomalies.length > 0;
+    
+    let eventType;
+    let message;
+    
+    if (hasData || isEmpty) {
+      eventType = ReasoningEventType.StepCompleted;
+      message = "Step execution finished normally.";
+    } else {
+      eventType = ReasoningEventType.AnomaliesDetected;
+      message = "Unexpected results detected — reassessing approach.";
+    }
+    
     return {
-      type: ReasoningEventType.AnomaliesDetected,
-      displayText: "Unexpected results detected — reassessing approach.",
+      type: eventType,
+      displayText: message,
       stage: "analyzing",
       detail: anomalies.join("; "),
       timestamp: Date.now(),
