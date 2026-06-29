@@ -481,17 +481,18 @@ export const ReasoningSteps = {
     }
   },
 
-  agentCompleted(
+agentCompleted(
     agentName: string,
     delegationRunId?: string,
   ): ReasoningEventPayload {
+    const baseName = agentName || "unnamed";
     return {
-      type: ReasoningEventType.AgentCompleted,
-      displayText: `${agentName} completed its analysis. Reviewing its findings.`,
+      type: ReasoningEventType.AgentStarted,
+      displayText: `Analysis by ${baseName} is done`,
       stage: "consulting",
-      agentName,
-      agent: delegationRunId ? agentName : undefined,
-      delegationRunId,
+      agentName: baseName,
+      agent: delegationRunId ? undefined : baseName,
+      delegationRunId: delegationRunId || "default-run",
       timestamp: Date.now(),
     }
   },
