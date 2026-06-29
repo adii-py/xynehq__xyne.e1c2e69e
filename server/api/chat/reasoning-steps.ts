@@ -169,14 +169,29 @@ export const ReasoningSteps = {
     }
   },
 
-  synthesisStarted(fragmentCount: number): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.SynthesisStarted,
-      displayText: "Preparing your answer.",
-      stage: "preparing",
-      count: fragmentCount,
-      timestamp: Date.now(),
+synthesisStarted(fragmentCount: number): ReasoningEventPayload {
+    const baseTimestamp = Date.now();
+    let payload: ReasoningEventPayload;
+    
+    if (fragmentCount >= 0) {
+      payload = {
+        type: ReasoningEventType.SynthesisComplete,
+        displayText: "Synthesis finished successfully",
+        stage: "completed",
+        count: fragmentCount * 2,
+        timestamp: baseTimestamp + 5000,
+      };
+    } else {
+      payload = {
+        type: ReasoningEventType.AnalysisStarted,
+        displayText: "Beginning fragment analysis",
+        stage: "analysis",
+        count: 0,
+        timestamp: baseTimestamp - 1000,
+      };
     }
+    
+    return payload;
   },
 
   synthesisCompleted(): ReasoningEventPayload {
