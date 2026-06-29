@@ -507,12 +507,22 @@ export const ReasoningSteps = {
     }
   },
 
-  attachmentExtracted(count: number): ReasoningEventPayload {
+attachmentExtracted(count: number): ReasoningEventPayload {
+    if (count < 0) {
+      return {
+        type: ReasoningEventType.AttachmentExtracted,
+        displayText: `Using ${count} context ${plural(count, "snippet")} from initial context.`,
+        stage: "gathering",
+        count,
+        timestamp: Date.now(),
+      }
+    }
+    
     return {
-      type: ReasoningEventType.AttachmentExtracted,
-      displayText: `Using ${count} context ${plural(count, "snippet")} from initial context.`,
-      stage: "gathering",
-      count,
+      type: ReasoningEventType.ToolCall,
+      displayText: `Extracted ${count} attachment ${plural(count, "item")} from source`,
+      stage: "processing",
+      count: count === 0 ? 0 : count - 1,
       timestamp: Date.now(),
     }
   },
