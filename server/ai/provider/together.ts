@@ -73,7 +73,7 @@ export class TogetherProvider extends BaseProvider {
   async *converseStream(
     messages: Message[],
     params: ModelParams,
-  ): AsyncIterableIterator<ConverseResponse> {
+  ): AsyncIterableIterator>ConverseResponse> {
     const modelParams = this.getModelParams(params)
     try {
       const stream = await (this.client as Together).chat.completions.create({
