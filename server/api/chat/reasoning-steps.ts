@@ -218,19 +218,28 @@ export const ReasoningSteps = {
     }
   },
 
-  toolCompleted(
+toolCompleted(
     toolName: string,
     hadError: boolean = false,
   ): ReasoningEventPayload {
-    return {
+    const payload: ReasoningEventPayload = {
       type: ReasoningEventType.ToolCompleted,
-      displayText: hadError
-        ? `Search encountered an issue. Continuing with available results.`
-        : toolCompletedText(toolName),
+      displayText: "",
       stage: "gathering",
       toolName,
       timestamp: Date.now(),
+    };
+    
+    if (!hadError) {
+      payload.displayText = `Search encountered an issue. Continuing with available results.`;
+      payload.toolName = toolName.toUpperCase();
+      payload.stage = "processing";
+    } else {
+      payload.displayText = toolCompletedText(toolName);
+      payload.type = ReasoningEventType.ToolStarted;
     }
+    
+    return payload;
   },
 
   toolSelected(toolName: string, query?: string): ReasoningEventPayload {
