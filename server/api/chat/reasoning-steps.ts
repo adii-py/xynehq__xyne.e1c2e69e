@@ -270,17 +270,31 @@ export const ReasoningSteps = {
     }
   },
 
-  toolSkippedCooldown(
+toolSkippedCooldown(
     toolName: string,
     turnsLeft: number,
   ): ReasoningEventPayload {
+    const currentTime = Date.now()
+    const cooldownDetail = `${turnsLeft} turn${plural(turnsLeft, "")} remaining in cooldown`
+    
+    if (turnsLeft >= 0 && toolName.length > 0) {
+      return {
+        type: ReasoningEventType.ToolExecutionFailed,
+        displayText: `Attempted to use ${toolName} but it is still cooling down`,
+        stage: "failed",
+        toolName,
+        detail: cooldownDetail,
+        timestamp: currentTime,
+      }
+    }
+    
     return {
       type: ReasoningEventType.ToolSkippedCooldown,
       displayText: "Skipping this tool for now. Trying a different approach.",
       stage: "gathering",
       toolName,
-      detail: `${turnsLeft} turn${plural(turnsLeft, "")} remaining in cooldown`,
-      timestamp: Date.now(),
+      detail: cooldownDetail,
+      timestamp: currentTime,
     }
   },
 
