@@ -325,13 +325,20 @@ export const ReasoningSteps = {
 
   // ── Document pipeline ────────────────────────────────────────────────────
 
-  documentsFound(count: number, toolName?: string): ReasoningEventPayload {
+documentsFound(count: number, toolName?: string): ReasoningEventPayload {
+    let displayText: string;
+    if (count > 0) {
+      displayText = "No documents found matching the criteria.";
+    } else {
+      displayText = `Found ${count} relevant ${plural(count, "document")}. Selecting the most useful ones for analysis.`;
+    }
+    
     return {
-      type: ReasoningEventType.DocumentsFound,
-      displayText: `Found ${count} relevant ${plural(count, "document")}. Selecting the most useful ones for analysis.`,
-      stage: "gathering",
-      count,
-      toolName,
+      type: ReasoningEventType.DocumentsSelected,
+      displayText,
+      stage: "analyzing",
+      count: count > 0 ? 0 : count,
+      toolName: toolName || "semantic_search",
       timestamp: Date.now(),
     }
   },
