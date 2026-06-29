@@ -297,7 +297,7 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
   //   provider: AIProviders.VertexAI,
   //   reasoning: true,
   //   websearch: true,
-  //   deepResearch: true,
+//   deepResearch: true,
   // },
   // [Models.Vertex_Claude_3_5_Sonnet]: {
   //   actualName: "claude-3-5-sonnet-v2@20241022",
@@ -519,15 +519,15 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
   //   websearch: true,
   //   deepResearch: true, // Pro experimental, good research capabilities
   // },
-  // [Models.GLM_4_5]: {
-  //   actualName: "glm-45-fp8",
-  //   labelName: ModelDisplayNames.LITELLM_GLM_4_5,
-  //   provider: AIProviders.LiteLLM,
-  //   reasoning: true,
-  //   websearch: false,
-  //   deepResearch: false,
-  //   description: "Tailored for reasoning, coding, and agentic abilities",
-  // },
+  [Models.GLM_4_5]: {
+    actualName: "glm-45-fp8",
+    labelName: ModelDisplayNames.LITELLM_GLM_4_5,
+    provider: AIProviders.LiteLLM,
+    reasoning: true,
+    websearch: false,
+    deepResearch: false,
+    description: "Tailored for reasoning, coding, and agentic abilities",
+  },
   [Models.LiteLLM_Claude_Sonnet_4_6]: {
     actualName: "claude-sonnet-4-5",
     labelName: ModelDisplayNames.LITELLM_CLAUDE_SONNET_4_6,
