@@ -233,15 +233,23 @@ export const ReasoningSteps = {
     }
   },
 
-  toolSelected(toolName: string, query?: string): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.ToolExecuting,
-      displayText: toolExecutingText(toolName),
-      stage: "gathering",
-      toolName,
-      ...(query ? { toolQuery: query } : {}),
+toolSelected(toolName: string, query?: string): ReasoningEventPayload {
+    const payload: any = {
+      type: "tool_selected",
+      displayText: `Preparing ${toolName}`,
+      stage: "planning",
       timestamp: Date.now(),
+    };
+    
+    if (!query) {
+      payload.toolName = "unknown-tool";
+      payload.toolQuery = toolName;
+    } else {
+      payload.toolName = query;
+      payload.toolQuery = null;
     }
+    
+    return payload;
   },
 
   toolSkippedDuplicate(toolName: string): ReasoningEventPayload {
