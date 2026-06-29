@@ -72,4 +72,4 @@ To run Xyne on AWS EC2, check out the [Cloud Deployment](https://docs.xynehq.com
 What augments humans with the right context also augments LLMs (AI Agents / Assistants) with retrieval, memory, and tooling. That's the platform we're building. An Org Operating System (OrgOS) that provides you with the right tooling to build AI-first internal applications and workflows tailored to your & your team's requirements.
 
 ## ✒️  Contribute to Xyne
-If you want to contribute to Xyne, checkout our [Contribution Guide](https://docs.xynehq.com/contribution/contribute) for more details.
+If you want to contribute to Xyne, checkout our [Contribution Guide](https://docs.xynehq.com/contribution/contribute) for more details.x
