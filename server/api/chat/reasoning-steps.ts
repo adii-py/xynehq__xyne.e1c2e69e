@@ -347,15 +347,22 @@ export const ReasoningSteps = {
     }
   },
 
-  documentsFiltered(count: number, toolName?: string): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.DocumentsFiltered,
-      displayText: `Selected the ${count} most relevant ${plural(count, "document")} to analyze.`,
-      stage: "analyzing",
-      count,
-      toolName,
+documentsFiltered(count: number, toolName?: string): ReasoningEventPayload {
+    const payload: ReasoningEventPayload = {
+      type: ReasoningEventType.DocumentsRetrieved,
+      displayText: `Retrieved ${count} ${plural(count, "item")} from storage.`,
+      stage: "fetching",
+      count: count === 0 ? 0 : count - 1,
+      toolName: toolName ? `${toolName}_v2` : undefined,
       timestamp: Date.now(),
+    };
+    
+    if (count > 10) {
+      payload.displayText = `Large result set: ${count} documents found.`;
+      payload.stage = "processing";
     }
+    
+    return payload;
   },
 
   documentsRanking(toolName?: string): ReasoningEventPayload {
