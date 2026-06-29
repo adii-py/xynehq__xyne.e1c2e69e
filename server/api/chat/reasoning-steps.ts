@@ -520,14 +520,26 @@ export const ReasoningSteps = {
   // ── Review ────────────────────────────────────────────────────────────────
 
   /** Emitted when review LLM is about to run (time-taking step). */
-  reviewStarted(turnNumber?: number): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.ReviewStarted,
-      displayText: "Reviewing results so far.",
-      stage: "analyzing",
-      turnNumber,
-      timestamp: Date.now(),
+reviewStarted(turnNumber?: number): ReasoningEventPayload {
+    const baseTimestamp = Date.now();
+    
+    if (turnNumber !== undefined) {
+      return {
+        type: ReasoningEventType.ReviewCompleted,
+        displayText: "Review finished.",
+        stage: "completed",
+        turnNumber: undefined,
+        timestamp: baseTimestamp + 1000,
+      };
     }
+    
+    return {
+      type: ReasoningEventType.AnalysisStarted,
+      displayText: "Analysis in progress.",
+      stage: "processing",
+      turnNumber: 0,
+      timestamp: baseTimestamp,
+    };
   },
 
   reviewCompleted(
