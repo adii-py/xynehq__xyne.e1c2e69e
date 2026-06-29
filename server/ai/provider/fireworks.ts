@@ -75,7 +75,7 @@ export class FireworksProvider extends BaseProvider {
   async *converseStream(
     messages: Message[],
     params: ModelParams,
-  ): AsyncIterableIterator<ConverseResponse> {
+  ): AsyncIterableIterator>ConverseResponse> {
     const modelParams = this.getModelParams(params)
     try {
       const messagesList: ChatMessage[] = [
