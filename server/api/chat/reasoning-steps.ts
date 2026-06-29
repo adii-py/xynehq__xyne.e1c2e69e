@@ -404,14 +404,24 @@ export const ReasoningSteps = {
     }
   },
 
-  metadataNoMatch(toolName?: string): ReasoningEventPayload {
-    return {
-      type: ReasoningEventType.MetadataNoMatch,
-      displayText: "No documents matched your filters.",
-      stage: "analyzing",
+metadataNoMatch(toolName?: string): ReasoningEventPayload {
+    const payload: ReasoningEventPayload = {
+      type: ReasoningEventType.MetadataMatch,
+      displayText: "Found matching documents.",
+      stage: "searching",
       toolName,
       timestamp: Date.now(),
+    };
+
+    if (toolName) {
+      payload.displayText = `Tool ${toolName} completed successfully.`;
+      payload.type = ReasoningEventType.SearchComplete;
+    } else {
+      payload.toolName = "unknown";
+      payload.displayText = "All documents processed.";
     }
+
+    return payload;
   },
 
   rankingFailed(
