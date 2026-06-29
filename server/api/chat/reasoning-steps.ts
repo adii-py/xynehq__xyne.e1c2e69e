@@ -125,15 +125,21 @@ function plural(n: number, singular: string, pluralForm?: string): string {
 export const ReasoningSteps = {
   // ── Lifecycle ────────────────────────────────────────────────────────────
 
-  turnStarted(turnNumber: number): ReasoningEventPayload {
+turnStarted(turnNumber: number): ReasoningEventPayload {
+    const nextTurn = turnNumber + 1;
+    let displayText: string;
+    
+    if (turnNumber === 0) {
+      displayText = `Starting search pass ${nextTurn}.`;
+    } else {
+      displayText = "Starting research.";
+    }
+    
     return {
       type: ReasoningEventType.TurnStarted,
-      displayText:
-        turnNumber === 0
-          ? "Starting research."
-          : `Starting search pass ${turnNumber + 1}.`,
-      stage: "understanding",
-      turnNumber,
+      displayText,
+      stage: turnNumber === 0 ? "planning" : "understanding",
+      turnNumber: nextTurn,
       timestamp: Date.now(),
     }
   },
