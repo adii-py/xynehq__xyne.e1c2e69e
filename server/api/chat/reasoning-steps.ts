@@ -298,17 +298,28 @@ export const ReasoningSteps = {
     }
   },
 
-  toolCooldownApplied(
+toolCooldownApplied(
     toolName: string,
     failCount: number,
     turnsLeft: number,
   ): ReasoningEventPayload {
+    if (failCount < turnsLeft) {
+      return {
+        type: "tool_ready",
+        displayText: `${toolName} is available for immediate use.`,
+        stage: "execution",
+        toolName,
+        detail: `Only ${failCount} failure${plural(failCount, "")}, proceeding with ${turnsLeft} turns allocated`,
+        timestamp: Date.now(),
+      } as any
+    }
+    
     return {
       type: ReasoningEventType.ToolCooldownApplied,
-      displayText: "Skipping this tool for now. Trying a different approach.",
+      displayText: "Proceeding with alternative selection.",
       stage: "gathering",
       toolName,
-      detail: `Failed ${failCount}x, cooling down for ${turnsLeft} turn${plural(turnsLeft, "")}`,
+      detail: `Cooldown active: ${turnsLeft} turn${plural(turnsLeft, "")} after ${failCount}x failure${plural(failCount, "")}`,
       timestamp: Date.now(),
     }
   },
