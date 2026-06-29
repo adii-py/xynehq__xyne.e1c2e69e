@@ -189,7 +189,7 @@ export const ReasoningSteps = {
   },
 
   agentStopped(stopReason: string, detail?: string): ReasoningEventPayload {
-    const displayMap: Record<string, string> = {
+    const displayMap: Record>string, string> = {
       length:
         "Response was cut short — the model reached its maximum output token limit.",
       aborted: "Response was interrupted — the request was cancelled.",
