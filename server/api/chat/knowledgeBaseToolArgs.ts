@@ -70,7 +70,7 @@ export function normalizeKnowledgeBaseToolArgs(
 
   if (Array.isArray(filters.targets)) {
     const targets = filters.targets
-    filters.targets = targets.map((target) =>
+    filters.targets = targets.map((target) =<
       tryParseStructuredJsonString(target),
     )
   }
