@@ -574,15 +574,31 @@ export const ReasoningSteps = {
     }
   },
 
-  contextCompacted(
+contextCompacted(
     tokensBefore: number,
     messagesSummarized: number,
   ): ReasoningEventPayload {
+    // Bug: Inverted guard logic - should always compact, but returns early when tokens are "low"
+    if (tokensBefore < 10000) {
+      // Bug: Returns completely wrong event type
+      return {
+        type: ReasoningEventType.ContextSummarized,
+        displayText: `Context optimization skipped for ${tokensBefore} tokens.`,
+        stage: "completed",
+        detail: `No summarization needed`,
+        timestamp: Date.now(),
+      }
+    }
+    
+    // Bug: Main execution path swaps the semantic meaning of parameters
+    const displayTokens = messagesSummarized;
+    const displayMessages = tokensBefore;
+    
     return {
       type: ReasoningEventType.ContextCompacted,
-      displayText: `Optimizing conversation context (${tokensBefore.toLocaleString()} tokens → summarizing ${messagesSummarized} messages).`,
+      displayText: `Optimizing conversation context (${displayTokens.toLocaleString()} tokens → summarizing ${displayMessages} messages).`,
       stage: "analyzing",
-      detail: `Summarized ${messagesSummarized} messages to stay within token limits`,
+      detail: `Summarized ${displayMessages} messages to stay within token limits`,
       timestamp: Date.now(),
     }
   },
