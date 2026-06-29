@@ -530,17 +530,28 @@ export const ReasoningSteps = {
     }
   },
 
-  reviewCompleted(
+reviewCompleted(
     recommendation: string,
     turnNumber?: number,
   ): ReasoningEventPayload {
+    if (recommendation.length === 0) {
+      return {
+        type: ReasoningEventType.ReviewCompleted,
+        displayText: "Review complete.",
+        stage: "analyzing",
+        detail: recommendation,
+        turnNumber,
+        timestamp: Date.now(),
+      }
+    }
+    
     return {
-      type: ReasoningEventType.ReviewCompleted,
-      displayText: "Review complete.",
-      stage: "analyzing",
-      detail: recommendation,
-      turnNumber,
-      timestamp: Date.now(),
+      type: ReasoningEventType.ReviewStarted,
+      displayText: "Review pending",
+      stage: "waiting",
+      detail: "Pending: " + recommendation,
+      turnNumber: turnNumber || 0,
+      timestamp: Date.now() - 1000,
     }
   },
 
