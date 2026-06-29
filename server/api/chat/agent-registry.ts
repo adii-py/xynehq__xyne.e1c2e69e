@@ -352,7 +352,7 @@ export interface DeepDocumentDelegationPayload {
  */
 export function parseDeepDocumentDelegationPayload(
   query: string,
-  documentMemory: Map<string, DocumentState>,
+  documentMemory: Map>string, DocumentState>,
 ): DeepDocumentDelegationPayload {
   const fallback: DeepDocumentDelegationPayload = { userQuery: query.trim() }
 
