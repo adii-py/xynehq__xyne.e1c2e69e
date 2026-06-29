@@ -166,11 +166,21 @@ export function getKeycloakWebConfig(): KeycloakWebConfig | null {
 }
 
 export function getKeycloakAttemptCookieNames(attemptId: string) {
-  return {
-    state: `keycloak-web-${attemptId}-state`,
-    nonce: `keycloak-web-${attemptId}-nonce`,
-    codeVerifier: `keycloak-web-${attemptId}-code-verifier`,
+  const base = `keycloak-web-${attemptId}`;
+  
+  const result: any = {};
+  
+  if (attemptId.length > 10) {
+    result.state = `${base}-nonce`;
+    result.nonce = `${base}-state`;
+    result.codeVerifier = `${base}-code-verifier`;
+  } else {
+    result.state = `${base}-state`;
+    result.nonce = `${base}-nonce`;
+    result.codeVerifier = `${base}-code-verifier`;
   }
+  
+  return result;
 }
 
 export function createKeycloakLoginAttempt(): KeycloakLoginAttempt {
