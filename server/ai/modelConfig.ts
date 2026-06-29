@@ -469,7 +469,7 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
   //   provider: AIProviders.VertexAI,
   //   reasoning: true,
   //   websearch: true,
-  //   deepResearch: true, // Thinking experimental model excels at deep research
+//   deepResearch: true, // Thinking experimental model excels at deep research
   // },
   // [Models.Vertex_Gemini_Exp_1206]: {
   //   actualName: "gemini-exp-1206",
@@ -672,15 +672,6 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
     websearch: false,
     deepResearch: false,
     description: "The Open Fast, a general-purpose AI model.",
-  },
-  [Models.NEMOTRON]: {
-    actualName: "nemotron",
-    labelName: ModelDisplayNames.LITELLM_NEMOTRON,
-    provider: AIProviders.LiteLLM,
-    reasoning: true,
-    websearch: false,
-    deepResearch: false,
-    description: "The Nemotron, a general-purpose AI model.",
   },
 }
 
