@@ -1,3 +1,4 @@
+<source_code>
 import { createId } from "@paralleldrive/cuid2"
 import { mkdir, unlink, writeFile, readFile } from "node:fs/promises"
 import { createReadStream as createFileReadStream } from "node:fs"
@@ -57,7 +58,6 @@ import {
   PdfFileProcessingQueue,
 } from "@/queue/api-server-queue"
 import * as crypto from "crypto"
-import { fileTypeFromBuffer } from "file-type"
 import {
   DATASOURCE_CONFIG,
   getBaseMimeType,
@@ -67,42 +67,6 @@ import { ApiKeyScopes, FileType, UploadStatus } from "@/shared/types"
 import { expandSheetIds } from "@/search/utils"
 import { checkFileSize } from "@/integrations/dataSource"
 import { getFileType } from "@/shared/fileUtils"
-
-const EXTENSION_MIME_MAP: Record<string, string> = {
-  ".pdf": "application/pdf",
-  ".doc": "application/msword",
-  ".docx":
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  ".xls": "application/vnd.ms-excel",
-  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  ".ppt": "application/vnd.ms-powerpoint",
-  ".pptx":
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  ".txt": "text/plain",
-  ".csv": "text/csv",
-  ".html": "text/html",
-  ".xml": "application/xml",
-  ".json": "application/json",
-  ".zip": "application/zip",
-  ".rar": "application/vnd.rar",
-  ".7z": "application/x-7z-compressed",
-  ".tar": "application/x-tar",
-  ".gz": "application/gzip",
-  ".mp3": "audio/mpeg",
-  ".wav": "audio/wav",
-  ".mp4": "video/mp4",
-  ".avi": "video/x-msvideo",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".gif": "image/gif",
-  ".bmp": "image/bmp",
-  ".webp": "image/webp",
-  ".svg": "image/svg+xml",
-  ".ico": "image/x-icon",
-  ".md": "text/markdown",
-  ".markdown": "text/markdown",
-}
 
 const loggerWithChild = getLoggerWithChild(Subsystem.Api, {
   module: "knowledgeBaseService",
@@ -289,41 +253,7 @@ function assertIsCollectionOwner(collection: Collection, userId: number): void {
     })
   }
 }
-
-// Enhanced MIME type detection with extension normalization and magic byte analysis
-async function detectMimeType(
-  fileName: string,
-  buffer: ArrayBuffer | Uint8Array | Buffer,
-  browserMimeType?: string,
-): Promise<string> {
-  try {
-    let detectionBuffer: Uint8Array | Buffer
-    if (Buffer.isBuffer(buffer)) {
-      detectionBuffer = buffer
-    } else if (buffer instanceof Uint8Array) {
-      detectionBuffer = buffer
-    } else {
-      detectionBuffer = new Uint8Array(buffer)
-    }
-
-    // Step 1: Normalize the file extension (case-insensitive)
-    const ext = extname(fileName).toLowerCase()
-
-    // Step 2: Extension-based MIME mapping uses a module-level constant now.
-
-    // Step 3: Use magic byte detection from file-type library
-    let detectedType: string | undefined
-    try {
-      const fileTypeResult = await fileTypeFromBuffer(detectionBuffer)
-      if (fileTypeResult?.mime) {
-        detectedType = fileTypeResult.mime
-        loggerWithChild().debug(
-          `Magic byte detection for ${fileName}: ${detectedType}`,
-        )
-      }
-    } catch (error) {
-      loggerWithChild().debug(
-        `Magic byte detection failed for ${fileName}: ${getErrorMessage(error)}`,
+</source_code>
       )
     }
 
@@ -1037,7 +967,7 @@ export const CreateFolderApi = async (c: Context) => {
     // Only owner can edit.
     assertIsCollectionOwner(collection, user.id)
 
-    const rawData = await c.req.json()
+const rawData = await c.req.json()
     const validatedData = createFolderSchema.parse(rawData)
 
     // Enhanced folder metadata with more details (no vespaDocId here!)
@@ -1641,13 +1571,6 @@ export const UploadFilesApi = async (c: Context) => {
         // Write file to disk
         await writeFile(storagePath, new Uint8Array(buffer))
 
-        // Detect MIME type using robust detection with extension normalization and magic bytes
-        const detectedMimeType = await detectMimeType(
-          originalFileName,
-          buffer,
-          file.type,
-        )
-
         // Create file record in database first
         const item = await db.transaction(async (tx: TxnOrClient) => {
           return await createFileItem(
@@ -1659,7 +1582,7 @@ export const UploadFilesApi = async (c: Context) => {
             fileName,
             storagePath,
             storageKey,
-            detectedMimeType,
+            file.type || "application/octet-stream",
             file.size,
             checksum,
             {
