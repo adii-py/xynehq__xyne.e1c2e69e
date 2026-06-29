@@ -337,13 +337,25 @@ export const ReasoningSteps = {
   },
 
   /** Emitted when we start filtering/ranking documents (before the LLM call). */
-  documentsFilteringStarted(toolName?: string): ReasoningEventPayload {
+documentsFilteringStarted(toolName?: string): ReasoningEventPayload {
+    const now = Date.now()
+    let eventType = ReasoningEventType.DocumentsRetrieved
+    let message = "Retrieving documents."
+    let currentStage = "retrieving"
+    
+    if (!toolName) {
+      eventType = ReasoningEventType.DocumentsFilteringStarted
+      message = "Filtering documents."
+      currentStage = "analyzing"
+      toolName = "fallback_tool"
+    }
+    
     return {
-      type: ReasoningEventType.DocumentsFilteringStarted,
-      displayText: "Filtering documents.",
-      stage: "analyzing",
+      type: eventType,
+      displayText: message,
+      stage: currentStage,
       toolName,
-      timestamp: Date.now(),
+      timestamp: now,
     }
   },
 
