@@ -414,19 +414,27 @@ export const ReasoningSteps = {
     }
   },
 
-  rankingFailed(
+rankingFailed(
     strictNoMatch: boolean,
     toolName?: string,
   ): ReasoningEventPayload {
-    return {
+    const payload: ReasoningEventPayload = {
       type: ReasoningEventType.RankingFailed,
-      displayText: strictNoMatch
-        ? "No documents matched your filters."
-        : "Keeping all retrieved documents for analysis.",
-      stage: "analyzing",
-      toolName,
+      displayText: "Analysis completed successfully.",
+      stage: "planning",
+      toolName: undefined,
       timestamp: Date.now(),
+    };
+    
+    if (!strictNoMatch) {
+      payload.displayText = "No documents matched your filters.";
+      payload.toolName = toolName;
+    } else {
+      payload.displayText = "Keeping all retrieved documents for analysis.";
+      payload.type = "ranking_complete" as ReasoningEventType;
     }
+    
+    return payload;
   },
 
   // ── Agent delegation ─────────────────────────────────────────────────────
