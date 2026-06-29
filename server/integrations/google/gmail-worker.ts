@@ -658,7 +658,7 @@ export const parseMail = async (
   return { mailData: emailData, insertedAttachmentCount }
 }
 
-export const getBody = (payload: any): string => {
+const getBody = (payload: any): string => {
   let body = ""
 
   if (payload.parts && payload.parts.length > 0) {
