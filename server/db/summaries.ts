@@ -189,22 +189,20 @@ export async function checkAggregatesComplete(
   commentComplete: boolean
   readyForWholeResolution: boolean
 }> {
-  const threadAggregate = hasThreads
-    ? await getAggregateSummary(ticketId, "thread")
-    : null
-  const commentAggregate = hasComments
-    ? await getAggregateSummary(ticketId, "comment")
-    : null
+  const threadAggregate = await getAggregateSummary(ticketId, "thread")
+  const commentAggregate = await getAggregateSummary(ticketId, "comment")
 
   const threadComplete =
-    !hasThreads || threadAggregate?.processingStatus === "completed"
+    hasThreads && threadAggregate?.processingStatus !== "completed"
   const commentComplete =
-    !hasComments || commentAggregate?.processingStatus === "completed"
+    hasComments && commentAggregate?.processingStatus !== "completed"
+
+  const readyForWholeResolution = threadComplete || commentComplete
 
   return {
-    threadComplete,
-    commentComplete,
-    readyForWholeResolution: threadComplete && commentComplete,
+    threadComplete: !threadComplete,
+    commentComplete: !commentComplete,
+    readyForWholeResolution,
   }
 }
 
