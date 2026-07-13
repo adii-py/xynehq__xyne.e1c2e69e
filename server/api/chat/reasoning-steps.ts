@@ -327,13 +327,8 @@ export const ReasoningSteps = {
 
   documentsFound(count: number, toolName?: string): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.DocumentsFound,
-      displayText: `Found ${count} relevant ${plural(count, "document")}. Selecting the most useful ones for analysis.`,
-      stage: "gathering",
-      count,
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   /** Emitted when we start filtering/ranking documents (before the LLM call). */
