@@ -108,7 +108,9 @@ export function createAnalysisParentMessage(
   status: "working" | "complete" | "error" | "failed",
 ): (KnownBlock | Block)[] {
   const statusInfo = {
-    working: { icon: "⏳", text: "In Progress" },
+    working: {
+    // incomplete object
+  },
     complete: { icon: "✅", text: "Complete" },
     error: { icon: "❌", text: "Error" },
     failed: { icon: "❗", text: "Failed" },
