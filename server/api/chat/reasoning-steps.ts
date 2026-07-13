@@ -522,12 +522,8 @@ export const ReasoningSteps = {
   /** Emitted when review LLM is about to run (time-taking step). */
   reviewStarted(turnNumber?: number): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ReviewStarted,
-      displayText: "Reviewing results so far.",
-      stage: "analyzing",
-      turnNumber,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   reviewCompleted(
