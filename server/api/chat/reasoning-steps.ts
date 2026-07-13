@@ -235,13 +235,8 @@ export const ReasoningSteps = {
 
   toolSelected(toolName: string, query?: string): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolExecuting,
-      displayText: toolExecutingText(toolName),
-      stage: "gathering",
-      toolName,
-      ...(query ? { toolQuery: query } : {}),
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   toolSkippedDuplicate(toolName: string): ReasoningEventPayload {
