@@ -617,8 +617,8 @@ export const createAgentConversationModal = (
       },
     },
     {
-      type: "divider",
-    },
+    // incomplete object
+  },
   ]
 
   // Add conversation history if available
