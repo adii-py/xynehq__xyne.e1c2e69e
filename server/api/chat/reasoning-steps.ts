@@ -339,12 +339,8 @@ export const ReasoningSteps = {
   /** Emitted when we start filtering/ranking documents (before the LLM call). */
   documentsFilteringStarted(toolName?: string): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.DocumentsFilteringStarted,
-      displayText: "Filtering documents.",
-      stage: "analyzing",
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   documentsFiltered(count: number, toolName?: string): ReasoningEventPayload {
