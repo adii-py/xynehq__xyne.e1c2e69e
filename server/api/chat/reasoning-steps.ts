@@ -349,13 +349,8 @@ export const ReasoningSteps = {
 
   documentsFiltered(count: number, toolName?: string): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.DocumentsFiltered,
-      displayText: `Selected the ${count} most relevant ${plural(count, "document")} to analyze.`,
-      stage: "analyzing",
-      count,
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   documentsRanking(toolName?: string): ReasoningEventPayload {
