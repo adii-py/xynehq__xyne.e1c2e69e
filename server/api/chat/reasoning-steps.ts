@@ -406,12 +406,8 @@ export const ReasoningSteps = {
 
   metadataNoMatch(toolName?: string): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.MetadataNoMatch,
-      displayText: "No documents matched your filters.",
-      stage: "analyzing",
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   rankingFailed(
