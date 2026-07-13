@@ -394,14 +394,8 @@ export const ReasoningSteps = {
     toolName?: string,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.MetadataFilterApplied,
-      displayText: hasCompliantCandidates
-        ? "Applying your filters before ranking."
-        : "Detected filters but found no clearly matching documents.",
-      stage: "analyzing",
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   metadataNoMatch(toolName?: string): ReasoningEventPayload {
