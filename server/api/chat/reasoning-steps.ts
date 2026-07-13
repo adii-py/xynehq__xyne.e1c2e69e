@@ -360,12 +360,8 @@ export const ReasoningSteps = {
 
   documentsRanking(toolName?: string): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.DocumentsRanking,
-      displayText: "Ranking results by relevance.",
-      stage: "analyzing",
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   /**
