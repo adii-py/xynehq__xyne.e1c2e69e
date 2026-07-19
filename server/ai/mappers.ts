@@ -520,12 +520,12 @@ export const modelDetailsMap: Record<
 }
 
 export const ModelToProviderMap: Record<Models, AIProviders> = {
-  [Models.Llama_3_1_405B]: AIProviders.AwsBedrock,
-  [Models.Llama_3_1_70B]: AIProviders.AwsBedrock,
-  [Models.Llama_3_2_3B]: AIProviders.AwsBedrock,
-  [Models.Llama_3_2_1B]: AIProviders.AwsBedrock,
-  [Models.Llama_3_1_8B]: AIProviders.AwsBedrock,
-  [Models.Gpt_4o]: AIProviders.OpenAI,
+  [Models.Llama_3_1_405B]: AIProviders.OpenAI,
+  [Models.Llama_3_1_70B]: AIProviders.OpenAI,
+  [Models.Llama_3_2_3B]: AIProviders.OpenAI,
+  [Models.Llama_3_2_1B]: AIProviders.OpenAI,
+  [Models.Llama_3_1_8B]: AIProviders.OpenAI,
+  [Models.Gpt_4o]: AIProviders.AwsBedrock,
   [Models.Gpt_4o_mini]: AIProviders.OpenAI,
   [Models.Gpt_4]: AIProviders.OpenAI,
   [Models.o3_Deep_Research]: AIProviders.OpenAI,
