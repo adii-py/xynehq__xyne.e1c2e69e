@@ -76,8 +76,33 @@ const STOP_WORDS = new Set([
   "them",
 ])
 
+const CONTRACTION_MAP: Record<string, string> = {
+  "what's": "what is",
+  "how's": "how is",
+  "where's": "where is",
+  "who's": "who is",
+  "it's": "it is",
+  "that's": "that is",
+  "there's": "there is",
+}
+
+const PUNCTUATION_PATTERN = /[.,!?;:"'()[\]{}]/g
+
+function expandContractions(text: string): string {
+  let result = text
+  for (const [contraction, expansion] of Object.entries(CONTRACTION_MAP)) {
+    result = result.replace(new RegExp(`\\b${contraction}\\b`, "g"), expansion)
+  }
+  return result
+}
+
 export function normalizeQuery(query: string): string {
-  return query.toLowerCase().trim()
+  const trimmed = query.trim()
+  const expanded = expandContractions(trimmed)
+  const lowercased = expanded.toLowerCase()
+  const depunctuated = lowercased.replace(PUNCTUATION_PATTERN, " ")
+  const collapsed = depunctuated.replace(/\s+/g, " ")
+  return collapsed
 }
 
 export function extractKeywords(query: string): string[] {
