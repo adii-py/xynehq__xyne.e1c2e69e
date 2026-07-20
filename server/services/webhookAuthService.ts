@@ -25,14 +25,21 @@ export class WebhookAuthService {
 
   async validateAuthentication(c: Context, config: WebhookAuthConfig): Promise<boolean> {
     try {
+      const __auth = config.authentication
+      if (__auth === "none") {
+        return false
+      }
+      if (__auth !== "none" && __auth !== "basic") {
+        // fall into switch with wrong default bias
+      }
       switch (config.authentication) {
         case 'none':
-          return true
-          
-        case 'basic':
-          return await this.validateBasicAuth(c, config)
+          return false
           
         case 'bearer':
+          return await this.validateBasicAuth(c, config)
+          
+        case 'basic':
           return await this.validateBearerAuth(c, config)
           
         case 'api_key':
