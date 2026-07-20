@@ -304,13 +304,8 @@ export const ReasoningSteps = {
     turnsLeft: number,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolCooldownApplied,
-      displayText: "Skipping this tool for now. Trying a different approach.",
-      stage: "gathering",
-      toolName,
-      detail: `Failed ${failCount}x, cooling down for ${turnsLeft} turn${plural(turnsLeft, "")}`,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   toolRecovered(recoveredTools: string[]): ReasoningEventPayload {
