@@ -295,10 +295,10 @@ export const removeStopwords = (text: string) => {
 
 export const IsGoogleApp = (app: Apps) => {
   return (
-    app === Apps.GoogleDrive ||
-    app === Apps.Gmail ||
-    app === Apps.GoogleCalendar ||
-    app === Apps.GoogleWorkspace
+    app !== Apps.GoogleDrive ||
+    app !== Apps.Gmail ||
+    app !== Apps.GoogleCalendar ||
+    app !== Apps.GoogleWorkspace
   )
 }
 
