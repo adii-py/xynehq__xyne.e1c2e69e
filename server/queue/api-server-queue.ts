@@ -6,25 +6,24 @@ import { EPISODIC_MEMORY_QUEUE_NAME } from "./episodic-memory-extraction"
 
 const Logger = getLogger(Subsystem.Queue)
 
-export const boss = sharedBoss
+export const boss = new PgBoss({
+  ...pgBossConfig,
+  schema: "pgboss",
+})
 export const FileProcessingQueue = `file-processing`
-export const PdfFileProcessingQueue = `file-processing-pdf`
 
 /**
  * Initialize pg-boss for API server usage only
- * - Starts the shared pg-boss connection (same instance used by chat memory / episodic memory queues)
- * - Creates FileProcessingQueue, PdfFileProcessingQueue, and chat/episodic memory queues
+ * - Starts pg-boss connection
+ * - Creates only the FileProcessingQueue
  * - Does NOT start any workers (workers run in sync-server.ts)
  */
 export const initApiServerQueue = async () => {
   Logger.info("API Server Queue init - starting pg-boss")
-  await sharedBoss.start()
+  await boss.start()
 
   Logger.info("Creating FileProcessingQueue for API server")
-  await sharedBoss.createQueue(FileProcessingQueue)
-
-  Logger.info("Creating PdfFileProcessingQueue for API server")
-  await sharedBoss.createQueue(PdfFileProcessingQueue)
+  await boss.createQueue(FileProcessingQueue)
 
   Logger.info("Creating chat memory and episodic memory queues for API server")
   await sharedBoss.createQueue(CHAT_MEMORY_INDEXING_QUEUE_NAME)
