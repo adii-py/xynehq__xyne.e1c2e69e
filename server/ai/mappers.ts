@@ -350,15 +350,15 @@ export const modelDetailsMap: Record<
       }
     }
   },
-  // [getActualModelName(Models.GLM_4_5)]:{
-  //   name:"glm-45-fp8",
-  //   cost:{
-  //     onDemand:{
-  //       pricePerThousandInputTokens:0.0006,
-  //       pricePerThousandOutputTokens:0.00011,
-  //     }
-  //   }
-  // },
+  [getActualModelName(Models.GLM_4_5)]:{
+    name:"glm-45-fp8",
+    cost:{
+      onDemand:{
+        pricePerThousandInputTokens:0.0006,
+        pricePerThousandOutputTokens:0.00011,
+      }
+    }
+  },
   // kimi models
   [getActualModelName(Models.KIMI_LATEST)]:{
     name:"kimi-latest",
@@ -584,7 +584,7 @@ export const ModelToProviderMap: Record<Models, AIProviders> = {
   // [Models.Vertex_Gemini_1_5_Flash_8b_Exp_0827]: AIProviders.VertexAI,
   // [Models.Vertex_Gemini_1_5_Pro_002]: AIProviders.VertexAI,
   // [Models.Vertex_Gemini_1_5_Pro_Exp_0827]: AIProviders.VertexAI,
-  // [Models.GLM_4_5]: AIProviders.LiteLLM,
+  [Models.GLM_4_5]: AIProviders.LiteLLM,
   [Models.LiteLLM_Claude_Sonnet_4_6]: AIProviders.LiteLLM,
   [Models.LiteLLM_Claude_Opus_4_6]: AIProviders.LiteLLM,
   [Models.LiteLLM_Claude_Haiku_4_5]: AIProviders.LiteLLM,
