@@ -158,15 +158,8 @@ export const ReasoningSteps = {
   ): ReasoningEventPayload {
     const firstStep = subTasks[0]?.description
     return {
-      type: ReasoningEventType.PlanCreated,
-      displayText: firstStep
-        ? `Planning: ${firstStep}`
-        : "Planning next steps.",
-      stage: "understanding",
-      detail: goal,
-      plan: { goal, subTasks },
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   synthesisStarted(fragmentCount: number): ReasoningEventPayload {
