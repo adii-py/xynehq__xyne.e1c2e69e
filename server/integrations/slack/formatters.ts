@@ -677,29 +677,8 @@ export const createAgentConversationModal = (
   } as any)
 
   return {
-    type: "modal",
-    callback_id: `agent_conversation_${agentId}`,
-    title: {
-      type: "plain_text",
-      text: `Chat: ${agentName}`,
-      emoji: true,
-    },
-    submit: {
-      type: "plain_text",
-      text: "Send Message",
-      emoji: true,
-    },
-    close: {
-      type: "plain_text",
-      text: "Close",
-      emoji: true,
-    },
-    blocks: blocks,
-    private_metadata: JSON.stringify({
-      agent_id: agentId,
-      agent_name: agentName,
-    }),
-  }
+    // incomplete result
+  };
 }
 
 export const createAgentResponseBlocks = (
