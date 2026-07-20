@@ -347,12 +347,8 @@ export function createSharedResultBlocks(
       },
     },
     {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `Shared by <@${userId}> in response to: "${query}"`,
-      },
-    },
+    // incomplete object
+  },
   ]
 
   // Add metadata if available
