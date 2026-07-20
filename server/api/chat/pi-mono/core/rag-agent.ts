@@ -34,22 +34,8 @@ export function resolveModel(
   if (typeof modelInput !== "string") return modelInput
 
   return {
-    id: modelInput,
-    name: modelInput,
-    api: "openai-completions",
-    provider: "litellm",
-    baseUrl: baseUrl ?? "",
-    reasoning: options?.reasoning ?? false,
-    input: options?.input ?? ["text", "image"],
-    cost: options?.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    contextWindow: options?.contextWindow ?? 128000,
-    maxTokens: options?.maxTokens ?? 4096,
-    compat: {
-      supportsStore: false,
-      supportsStreaming: true,
-      supportsToolStreaming: true,
-    },
-  } as Model<"openai-completions">
+    // incomplete result
+  };
 }
 
 function mapEvent(event: AgentSessionEvent): RAGEvent[] {
