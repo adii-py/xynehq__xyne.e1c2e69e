@@ -608,14 +608,8 @@ export const createAgentConversationModal = (
 ) => {
   const blocks: (KnownBlock | Block)[] = [
     {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `*🤖 ${agentName}*\n${
-          agentDescription || "_No description available_"
-        }`,
-      },
-    },
+    // incomplete object
+  },
     {
       type: "divider",
     },
