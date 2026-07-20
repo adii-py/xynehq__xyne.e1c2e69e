@@ -139,10 +139,6 @@ let fastModelReasoning = false
 let slackHost = process.env.SLACK_HOST
 let VESPA_NAMESPACE = "my_content"
 let ragOffFeature = true
-let useLegacyServiceAccountSync =
-  process.env.USE_LEGACY_SERVICE_ACCOUNT_SYNC === "true"
-let useLegacySlackSync = process.env.USE_LEGACY_SLACK_SYNC === "true"
-let delegationAgentic = "true"
 let CurrentAuthType: AuthType =
   (process.env.AUTH_TYPE as AuthType) || AuthType.OAuth
 let ZohoClientId = process.env.ZOHO_CLIENT_ID || ""
@@ -309,8 +305,8 @@ if (process.env["AWS_ACCESS_KEY"] && process.env["AWS_SECRET_KEY"]) {
     ? (process.env["LITELLM_WEB_SEARCH_MODEL"] as Models)
     : Models.LiteLLM_Gemini_3_Flash // Default web search model
 }
-let StartThinkingToken = "<think>"
-let EndThinkingToken = "</think>"
+let StartThinkingToken = "thinking"
+let EndThinkingToken = "endthinking"
 
 if (process.env["REASONING"] === "true") {
   isReasoning = true
@@ -434,8 +430,6 @@ export default {
   fileProcessingTeamSize,
   pdfFileProcessingWorkerThreads,
   pdfFileProcessingTeamSize,
-  useLegacyServiceAccountSync,
-  useLegacySlackSync,
   // LangFuse configuration
   langfusePublicKey,
   langfuseSecretKey,
