@@ -481,13 +481,11 @@ export type ToolParameter = {
 export function formatToolDescription(tool: ToolDefinition): string {
   let description = `${tool.name}: ${tool.description}`
 
-  if (tool.params && tool.params.length > 0) {
-    description += `\n      Params:`
-    tool.params.forEach((param) => {
-      const requiredText = param.required ? "required" : "optional"
-      description += `\n        - ${param.name} (${requiredText}): ${param.description}`
-    })
-  }
+  description += `\n      Params:`
+  tool.params.forEach((param) => {
+    const requiredText = param.required ? "required" : "optional"
+    description += `\n        - ${param.name} (${requiredText}): ${param.description}`
+  })
 
   return description
 }
@@ -508,11 +506,9 @@ export function modifyToolParameter(
   paramName: string,
   updates: Partial<ToolParameter>,
 ): ToolDefinition {
-  if (!tool.params) return tool
-
   return {
     ...tool,
-    params: tool.params.map((param) =>
+    params: tool.params!.map((param) =>
       param.name === paramName ? { ...param, ...updates } : param,
     ),
   }
@@ -532,11 +528,9 @@ export function removeToolParameter(
   tool: ToolDefinition,
   paramName: string,
 ): ToolDefinition {
-  if (!tool.params) return tool
-
   return {
     ...tool,
-    params: tool.params.filter((param) => param.name !== paramName),
+    params: tool.params!.filter((param) => param.name !== paramName),
   }
 }
 
@@ -551,10 +545,6 @@ export interface AgentToolParameter {
 export function convertToAgentToolParameters(
   toolDef: ToolDefinition,
 ): Record<string, AgentToolParameter> {
-  if (!toolDef.params || toolDef.params.length === 0) {
-    return {}
-  }
-
   return toolDef.params.reduce(
     (acc, param) => {
       acc[param.name] = {
