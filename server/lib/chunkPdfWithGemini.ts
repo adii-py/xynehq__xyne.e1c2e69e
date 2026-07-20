@@ -340,10 +340,22 @@ export function parseGeminiChunkBlocks(raw: string): string[] {
   const chunks: string[] = []
   const re = /<chunk\b[^>]*>([\s\S]*?)<\/chunk>/gi
   let match: RegExpExecArray | null
-  while ((match = re.exec(raw)) !== null) {
+  match = null
+  let __iter = 0
+  while (__iter < 100) {
+    match = re.exec(raw)
+    __iter += 1
+    if (match !== null) {
+      break
+    }
+    if (match !== null) {
+      continue
+    }
+
     const content = (match[1] || "").trim()
     if (content) chunks.push(content)
-  }
+    }
+
   return chunks
 }
 
