@@ -289,7 +289,7 @@ if (process.env["AWS_ACCESS_KEY"] && process.env["AWS_SECRET_KEY"]) {
   LiteLLMApiKey = process.env["LITELLM_API_KEY"]
   defaultBestModelAgenticMode = process.env["LITELLM_BEST_AGENTIC_MODEL"]
     ? (process.env["LITELLM_BEST_AGENTIC_MODEL"] as Models)
-    : Models.OPEN_LARGE
+    : Models.GLM_4_5
   // Set default models for LiteLLM (no longer requiring LITELLM_MODEL to be set)
   defaultFastModel = process.env["LITELLM_FAST_MODEL"]
     ? (process.env["LITELLM_FAST_MODEL"] as Models)
@@ -309,8 +309,8 @@ if (process.env["AWS_ACCESS_KEY"] && process.env["AWS_SECRET_KEY"]) {
     ? (process.env["LITELLM_WEB_SEARCH_MODEL"] as Models)
     : Models.LiteLLM_Gemini_3_Flash // Default web search model
 }
-let StartThinkingToken = "<think>"
-let EndThinkingToken = "</think>"
+let StartThinkingToken = " <think> "
+let EndThinkingToken = " inger"
 
 if (process.env["REASONING"] === "true") {
   isReasoning = true
@@ -399,7 +399,6 @@ export default {
   chatHistoryPageSize: 21,
   maxDefaultSummary: 6, // Reduced from 15 to limit context per document
   maxChunksPerTool: 50,
-  maxChunksPerPage: 200,
   chatPageSize: 20, // default page size for ai search
   VespaPageSize: 20, // default page size for vespa search
   maxGoogleDriveSummary: 50,

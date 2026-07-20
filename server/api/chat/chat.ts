@@ -143,7 +143,7 @@ import {
 } from "@/db/chatTrace"
 import {
   getUserPersonalizationByEmail,
-  getUserPersonalizationAlpha,
+getUserPersonalizationAlpha,
 } from "@/db/personalization"
 import { appToSchemaMapper, entityToSchemaMapper } from "@xyne/vespa-ts/mappers"
 import { isCuid } from "@paralleldrive/cuid2"
@@ -353,7 +353,6 @@ const {
   defaultBestModel,
   defaultFastModel,
   maxDefaultSummary,
-  maxChunksPerPage,
   chatPageSize,
   isReasoning,
   StartThinkingToken,
@@ -543,6 +542,7 @@ const checkAndYieldCitations = async function* (
       }
     }
   }
+}
 }
 
 export function cleanBuffer(buffer: string): string {
@@ -921,7 +921,7 @@ export const DashboardDataApi = async (c: Context) => {
 
     return c.json({
       chats,
-      agents,
+agents,
       messageCounts,
       feedbackStats,
     })
@@ -1144,7 +1144,6 @@ export async function buildContext(
   startIndex: number = 0,
   builtUserQuery?: string,
   isMsgWithKbItems?: boolean,
-  chunksPerDoc?: number[],
 ): Promise<string> {
   // Count tickets in results
   const ticketCount = results.filter(
@@ -1163,9 +1162,7 @@ export async function buildContext(
       `Index ${i + startIndex} \n ${await answerContextMap(
         v as VespaSearchResults,
         userMetadata,
-        chunksPerDoc && i < chunksPerDoc.length
-          ? chunksPerDoc[i]
-          : maxSummaryCount,
+        maxSummaryCount,
         undefined,
         isMsgWithKbItems,
         builtUserQuery,
@@ -1354,7 +1351,7 @@ async function* generateIterativeTimeFilterAndQueryRewrite(
       if (nativeRankParams?.alpha !== undefined) {
         userAlpha = nativeRankParams.alpha
         loggerWithChild({ email: email }).info(
-          { email, alpha: userAlpha },
+{ email, alpha: userAlpha },
           "Using personalized alpha for iterative RAG",
         )
       } else {
@@ -1588,13 +1585,6 @@ async function* generateIterativeTimeFilterAndQueryRewrite(
         ),
       )
 
-      // Apply intelligent chunk selection based on document relevance and chunk scores
-      const chunksPerDocument = await getChunkCountPerDoc(
-        results?.root?.children,
-        maxChunksPerPage,
-        email,
-        vespaSearchSpan,
-      )
       vespaSearchSpan?.end()
 
       const initialContext = await buildContext(
@@ -1604,7 +1594,6 @@ async function* generateIterativeTimeFilterAndQueryRewrite(
         0,
         message,
         agentSpecificCollectionSelections.length > 0,
-        chunksPerDocument,
       )
 
       const queryRewriteSpan = rewriteSpan?.startSpan("query_rewriter")
@@ -1741,13 +1730,6 @@ async function* generateIterativeTimeFilterAndQueryRewrite(
         )
         totalResultsSpan?.end()
         const contextSpan = querySpan?.startSpan("build_context")
-        // Apply intelligent chunk selection based on document relevance and chunk scores
-        const chunksPerDocument = await getChunkCountPerDoc(
-          totalResults,
-          maxChunksPerPage,
-          email,
-          contextSpan,
-        )
         const initialContext = await buildContext(
           totalResults,
           maxSummaryCount,
@@ -1755,7 +1737,6 @@ async function* generateIterativeTimeFilterAndQueryRewrite(
           0,
           message,
           agentSpecificCollectionSelections.length > 0,
-          chunksPerDocument,
         )
 
         const { imageFileNames, contextWithoutImageBlocks } =
@@ -1955,13 +1936,6 @@ async function* generateIterativeTimeFilterAndQueryRewrite(
     pageSearchSpan?.end()
     const startIndex = isReasoning ? previousResultsLength : 0
     const contextSpan = pageSpan?.startSpan("build_context")
-    // Apply intelligent chunk selection based on document relevance and chunk scores
-    const chunksPerDocument = await getChunkCountPerDoc(
-      results?.root?.children,
-      maxChunksPerPage,
-      email,
-      contextSpan,
-    )
     const initialContext = await buildContext(
       results?.root?.children,
       maxSummaryCount,
@@ -1969,7 +1943,6 @@ async function* generateIterativeTimeFilterAndQueryRewrite(
       startIndex,
       message,
       agentSpecificCollectionSelections.length > 0,
-      chunksPerDocument,
     )
 
     const { imageFileNames, contextWithoutImageBlocks } = extractImageFileNames(
@@ -2118,7 +2091,7 @@ async function* generateAnswerFromGivenContext(
   const combinedSearchResponse: VespaSearchResult[] = []
   const attachmentFallbackDocs: VespaSearchResult[] = []
   let chunksPerDocument: number[] = []
-  const targetChunks = maxChunksPerPage
+  const targetChunks = 120
 
   if (fileIds.length > 0 || (folderIds && folderIds.length > 0)) {
     allowChunkCitations = true
@@ -2550,8 +2523,9 @@ export async function* generateAnswerFromDualRag(
   const combinedSearchResponse: VespaSearchResult[] = []
   //How many chunks to take from each document
   let chunksPerDocument: number[] = []
-  //Total budget of chunks
-  const targetChunks = maxChunksPerPage
+  //Total budget of chunks (120 is empirically validated)
+  const targetChunks = 120
+
 
   if (fileIds.length > 0 || (folderIds && folderIds.length > 0)) {
     allowChunkCitations = true // if user is explicitly providing kb files, we can allow chunk citations for kb files
@@ -3270,7 +3244,7 @@ async function* generatePointQueryTimeExpansion(
           }
         } else {
           loggerWithChild({ email: email }).warn(
-            `Invalid integration item in agent prompt (not a string): ${integration}`,
+`Invalid integration item in agent prompt (not a string): ${integration}`,
           )
         }
       }
@@ -3571,24 +3545,15 @@ async function* generatePointQueryTimeExpansion(
     // Prepare context for LLM
     const contextSpan = iterationSpan?.startSpan("build_context")
     const startIndex = isReasoning ? previousResultsLength : 0
-    // Apply intelligent chunk selection based on document relevance and chunk scores
-    const chunksPerDocument = await getChunkCountPerDoc(
-      combinedResults?.root?.children,
-      maxChunksPerPage,
-      email,
-      contextSpan,
-    )
     const initialContext = await buildContext(
       combinedResults?.root?.children,
       maxSummaryCount,
       userMetadata,
       startIndex,
       message,
-      undefined,
-      chunksPerDocument,
     )
 
-    const { imageFileNames, contextWithoutImageBlocks } = extractImageFileNames(
+    const { imageFileNames } = extractImageFileNames(
       initialContext,
       combinedResults?.root?.children,
     )
@@ -3710,7 +3675,6 @@ async function* processResultsForMetadata(
   agentContext?: string,
   modelId?: string,
   isMsgWithKbItems?: boolean,
-  chunksCountPerDoc?: number[],
 ) {
   if (app?.length == 1 && app[0] === Apps.GoogleDrive) {
     chunksCount = config.maxGoogleDriveSummary
@@ -3718,10 +3682,10 @@ async function* processResultsForMetadata(
       `Google Drive, Chunk size: ${chunksCount}`,
     )
     span?.setAttribute("Google Drive, chunk_size", chunksCount)
-  } else if (chunksCount === undefined) {
-    chunksCount = maxDefaultSummary
   }
 
+  // TODO: Calculate the token count for the selected model's capacity and pass the full context accordingly.
+  chunksCount = 20
   span?.setAttribute(
     "Document chunk size",
     `full_context maxed to ${chunksCount}`,
@@ -3733,12 +3697,8 @@ async function* processResultsForMetadata(
     0,
     input,
     isMsgWithKbItems,
-    chunksCountPerDoc,
   )
-  const { imageFileNames, contextWithoutImageBlocks } = extractImageFileNames(
-    context,
-    items,
-  )
+  const { imageFileNames } = extractImageFileNames(context, items)
   const streamOptions = {
     stream: true,
     modelId: modelId ? (modelId as Models) : defaultBestModel,
@@ -4120,24 +4080,15 @@ async function* generateMetadataQueryAnswer(
         ),
       )
 
-      // Apply intelligent chunk selection based on document relevance and chunk scores
-      const chunksPerDocument = await getChunkCountPerDoc(
-        items,
-        maxChunksPerPage,
-        email,
-        pageSpan,
-      )
-
       pageSpan?.setAttribute(
         "context",
         await buildContext(
           items,
-          maxDefaultSummary,
+          20,
           userMetadata,
           0,
           input,
           agentSpecificCollectionSelections.length > 0,
-          chunksPerDocument,
         ),
       )
       if (!items.length) {
@@ -4167,7 +4118,6 @@ async function* generateMetadataQueryAnswer(
         agentPrompt,
         modelId,
         agentSpecificCollectionSelections.length > 0,
-        chunksPerDocument,
       )
 
       if (answer == null) {
@@ -4359,24 +4309,15 @@ async function* generateMetadataQueryAnswer(
       ),
     )
 
-    // Apply intelligent chunk selection based on document relevance and chunk scores
-    const chunksPerDocument = await getChunkCountPerDoc(
-      items,
-      maxChunksPerPage,
-      email,
-      span,
-    )
-
     span?.setAttribute(
       "context",
       await buildContext(
         items,
-        maxDefaultSummary,
+        20,
         userMetadata,
         0,
         input,
         agentSpecificCollectionSelections.length > 0,
-        chunksPerDocument,
       ),
     )
     span?.end()
@@ -4408,7 +4349,6 @@ async function* generateMetadataQueryAnswer(
       agentPrompt,
       modelId,
       agentSpecificCollectionSelections.length > 0,
-      chunksPerDocument,
     )
     return
   } else if (
@@ -4560,23 +4500,15 @@ async function* generateMetadataQueryAnswer(
           items.map((v: VespaSearchResult) => (v.fields as any).docId),
         ),
       )
-      // Apply intelligent chunk selection based on document relevance and chunk scores
-      const chunksPerDocument = await getChunkCountPerDoc(
-        items,
-        maxChunksPerPage,
-        email,
-        iterationSpan,
-      )
       iterationSpan?.setAttribute(
         `context`,
         await buildContext(
           items,
-          maxDefaultSummary,
+          20,
           userMetadata,
           0,
           input,
           agentSpecificCollectionSelections.length > 0,
-          chunksPerDocument,
         ),
       )
       iterationSpan?.end()
@@ -4611,7 +4543,6 @@ async function* generateMetadataQueryAnswer(
         agentPrompt,
         modelId,
         agentSpecificCollectionSelections.length > 0,
-        chunksPerDocument,
       )
 
       if (answer == null) {
