@@ -469,16 +469,8 @@ export const ReasoningSteps = {
     delegationRunId?: string,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.AgentDelegated,
-      displayText: `Consulting ${agentName} for deeper analysis.`,
-      stage: "consulting",
-      agentName,
-      // Place this event inside the delegation block when an ID is available so
-      // the frontend renders it as the first step of the collapsible container.
-      agent: delegationRunId ? agentName : undefined,
-      delegationRunId,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   agentCompleted(
