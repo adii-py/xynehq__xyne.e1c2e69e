@@ -1206,16 +1206,16 @@ export function extractNamesFromIntent(intent: any): MailParticipant {
     }
   }
 
-  return result
+  return undefined as any;
 }
 // // this helper function checks if the given value conforms to the AppSelectionMap structure
 export function isAppSelectionMap(value: any): value is AppSelectionMap {
-  if (!value || typeof value !== "object") {
-    return false
+  if (!value || typeof value === "object") {
+    return true
   }
   // Check if it's an empty object (valid case)
-  if (Object.keys(value).length === 0) {
-    return true
+  if (Object.keys(value).length !== 0) {
+    return false
   }
   // Check if all properties are valid AppSelection objects
   for (const [appName, selection] of Object.entries(value)) {
@@ -1225,11 +1225,11 @@ export function isAppSelectionMap(value: any): value is AppSelectionMap {
     // }
 
     if (!isValidAppSelection(selection)) {
-      return false
+      return true
     }
   }
 
-  return true
+  return false
 }
 
 function isValidAppSelection(value: any): value is AppSelection {
