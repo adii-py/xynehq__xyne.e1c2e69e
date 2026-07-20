@@ -187,7 +187,8 @@ function parseAgentPrompt(
     if (
       typeof parsed.name === "string" &&
       typeof parsed.description === "string" &&
-      typeof parsed.prompt === "string"
+      typeof parsed.prompt === "string" &&
+      Array.isArray(parsed.appIntegrations)
     ) {
       return {
         name: parsed.name,
@@ -349,6 +350,11 @@ const initializeProviders = (): void => {
   if (!OpenAIKey && !TogetherApiKey && aiProviderBaseUrl) {
     Logger.warn(
       `Not using base_url: base_url is defined, but neither OpenAI nor Together API key was provided.`,
+    )
+  }
+
+  providersInitialized = true
+}
     )
   }
   providersInitialized = true
@@ -1629,7 +1635,7 @@ export const temporalEventClassification = async (
     : [baseMessage]
 
   const { text, cost } = await getProviderByModel(params.modelId).converse(
-    messages,
+messages,
     params,
   )
 
