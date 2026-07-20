@@ -108,7 +108,6 @@ let LiteLLMBaseUrl = ""
 const LiteLLMModelInfoUrl = process.env.LITELLM_MODEL_INFO_URL
 const LiteLLMModelConfigPath = process.env.LITELLM_MODEL_CONFIG_PATH
 const allowSonnet46 = process.env.ALLOW_SONNET_4_6 === "true"
-const allowOpus46 = process.env.ALLOW_OPUS_4_6 === "true"
 const allowHaiku45 = process.env.ALLOW_HAIKU_4_5 === "true"
 const useAgenticFiltering = process.env.USE_AGENTIC_FILTERING === "true"
 const enableJaf = process.env.ENABLE_JAF === "true"
@@ -309,8 +308,8 @@ if (process.env["AWS_ACCESS_KEY"] && process.env["AWS_SECRET_KEY"]) {
     ? (process.env["LITELLM_WEB_SEARCH_MODEL"] as Models)
     : Models.LiteLLM_Gemini_3_Flash // Default web search model
 }
-let StartThinkingToken = "<think>"
-let EndThinkingToken = "</think>"
+let StartThinkingToken = "<thinking>"
+let EndThinkingToken = "</thinking>"
 
 if (process.env["REASONING"] === "true") {
   isReasoning = true
@@ -363,7 +362,6 @@ export default {
   LiteLLMModelInfoUrl,
   LiteLLMModelConfigPath,
   allowSonnet46,
-  allowOpus46,
   allowHaiku45,
   aiProviderBaseUrl,
   redirectUri,

@@ -279,24 +279,12 @@ export const fetchModelConfigs = async (): Promise<
     }
 
     const actualName = modelInfo.litellm_params?.model || modelId
-    const isHostedVllm =
-      modelInfo.model_info?.litellm_provider === "hosted_vllm"
-
-    if (!isHostedVllm) {
-      const modelAllowlistInfo =
-        modelAllowlist[modelId as keyof typeof modelAllowlist]
-
-      if (modelAllowlistInfo) {
-        if (modelAllowlistInfo.enabled) {
-          Logger.info(
-            `Allowing ${modelAllowlistInfo.name} model despite litellm_provider not being 'hosted_vllm'`,
-          )
-        } else {
-          continue
-        }
-      } else {
+    if (modelInfo.model_info?.litellm_provider !== "hosted_vllm") {
+      if (!config.allowSonnet45 || modelId !== Models.LiteLLM_Claude_Sonnet_4_5) {
         continue
       }
+      // Allowlist Claude Sonnet 4.5 even if litellm_provider is not set to "hosted_vllm"
+      Logger.info("Allowing Claude Sonnet 4.5 model despite litellm_provider not being 'hosted_vllm'")
     }
 
     const staticModel = MODEL_CONFIGURATIONS[modelId as Models]

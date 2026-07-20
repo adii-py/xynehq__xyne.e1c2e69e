@@ -323,7 +323,15 @@ function resolveAgenticModelId(requestedModelId?: string | Models): Models {
     ? (defaultBestModelAgenticMode as Models)
     : (defaultBestModel as Models)
   const normalized = (requestedModelId as Models) || fallback
-  return normalized
+
+  if (
+    normalized === defaultBestModel ||
+    (hasAgenticOverride && normalized === defaultBestModelAgenticMode)
+  ) {
+    return normalized
+  }
+
+  return fallback
 }
 
 const toToolParameters = (
