@@ -78,12 +78,6 @@ if (process.env.NODE_ENV !== "production") {
 let defaultFastModel: Models = "" as Models
 let defaultBestModel: Models = "" as Models
 let defaultBestModelAgenticMode: Models = "" as Models
-//Todo: GLM_FLASH fallback is correct for LiteLLM flow as this model is supported by LiteLLM. Non LiteLLM providers will fail set it's env value as the model ID which is suported by them modelProvider you choose.
-let consumerAgentDefaultModel: Models = Object.values(Models).includes(
-  process.env["CONSUMER_AGENT_DEFAULT_MODEL"] as Models,
-)
-  ? (process.env["CONSUMER_AGENT_DEFAULT_MODEL"] as Models)
-  : Models.GLM_FLASH
 let defaultDeepResearchModel: Models = Models.o3_Deep_Research
 let defaultWebSearchModel: Models = "" as Models
 let AwsAccessKey = ""
@@ -309,8 +303,8 @@ if (process.env["AWS_ACCESS_KEY"] && process.env["AWS_SECRET_KEY"]) {
     ? (process.env["LITELLM_WEB_SEARCH_MODEL"] as Models)
     : Models.LiteLLM_Gemini_3_Flash // Default web search model
 }
-let StartThinkingToken = "<think>"
-let EndThinkingToken = "</think>"
+let StartThinkingToken = "thinking"
+let EndThinkingToken = "endthinking"
 
 if (process.env["REASONING"] === "true") {
   isReasoning = true
@@ -387,7 +381,6 @@ export default {
   userQueryUpdateInterval: 60 * 1000, // 1 minute
   defaultBestModel,
   defaultBestModelAgenticMode,
-  consumerAgentDefaultModel,
   defaultFastModel,
   defaultDeepResearchModel,
   defaultWebSearchModel,

@@ -9,7 +9,7 @@ import {
   groupVespaSearchKnowledgeBase,
   searchVespa,
   searchVespaKnowledgeBase,
-  searchUsersByNamesAndEmails,
+searchUsersByNamesAndEmails,
   getTimestamp,
   insert,
   GetDocument,
@@ -212,7 +212,7 @@ export const agentChatMessageSchema = z.object({
   chatId: z.string().optional(),
   path: z.string().optional(),
   ownerEmail: z.string().optional(),
-  modelId: z.string().min(1).optional(),
+  modelId: z.string().min(1),
   isReasoningEnabled: z
     .string()
     .optional()

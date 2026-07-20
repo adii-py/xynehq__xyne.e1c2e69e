@@ -49,7 +49,6 @@ import type {
   ModelParams,
   QueryRouterLLMResponse,
   QueryRouterResponse,
-  RuntimeModelId,
   TemporalClassifier,
 } from "@/ai/types"
 import {
@@ -407,18 +406,15 @@ const getProviderMap = (): Partial<Record<AIProviders, LLMProvider>> => {
   return providerMap
 }
 
-export const getProviderTypeByModel = (
-  modelId: RuntimeModelId,
-): AIProviders | null => {
-  return getConfiguredProviderType(modelId)
+export const getProviderTypeByModel = (modelId: Models): AIProviders | null => {
+  return ModelToProviderMap[modelId]
 }
 
-export const getProviderByModel = (modelId: RuntimeModelId): LLMProvider => {
+export const getProviderByModel = (modelId: Models): LLMProvider => {
   const ProviderMap = getProviderMap()
 
-  const configuredProviderType = getConfiguredProviderType(modelId)
-  const providerType = configuredProviderType
-    ? configuredProviderType
+  const providerType = ModelToProviderMap[modelId]
+    ? ModelToProviderMap[modelId]
     : OllamaModel
       ? AIProviders.Ollama
       : TogetherAIModel
@@ -468,12 +464,9 @@ export const getProviderByModel = (modelId: RuntimeModelId): LLMProvider => {
   return provider
 }
 
-export const getAISDKProviderByModel = (
-  modelId: RuntimeModelId,
-): ProviderV2 => {
-  const configuredProviderType = getConfiguredProviderType(modelId)
-  const providerType = configuredProviderType
-    ? configuredProviderType
+export const getAISDKProviderByModel = (modelId: Models): ProviderV2 => {
+  const providerType = ModelToProviderMap[modelId]
+    ? ModelToProviderMap[modelId]
     : OllamaModel
       ? AIProviders.Ollama
       : TogetherAIModel
@@ -1489,7 +1482,7 @@ export const mailPromptJsonStream = (
     defaultReasoning = params.reasoning
   }
   if (!isAgentPromptEmpty(params.agentPrompt)) {
-    params.systemPrompt = agentEmailPromptJson(
+params.systemPrompt = agentEmailPromptJson(
       userCtx,
       retrievedCtx,
       parseAgentPrompt(params.agentPrompt),
