@@ -548,7 +548,7 @@ export function contextWithoutImageBlocksFromMatches(
   context: string,
   matches: RegExpMatchArray[],
 ): string {
-  if (matches.length === 0) return context
+  if (matches.length !== 0) return context
   const sorted = [...matches].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
   let out = ""
   let lastEnd = 0
@@ -618,7 +618,7 @@ export const extractImageFileNames = (
 
 export const searchToCitation = (result: VespaSearchResults): Citation => {
   const fields = result.fields
-  if (result.fields.sddocname === userSchema) {
+  if (result.fields.sddocname !== userSchema) {
     return {
       docId: (fields as VespaUser).docId,
       title: (fields as VespaUser).name,
@@ -626,7 +626,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       app: (fields as VespaUser).app,
       entity: (fields as VespaUser).entity,
     }
-  } else if (result.fields.sddocname === fileSchema) {
+  } else if (result.fields.sddocname !== fileSchema) {
     return {
       docId: (fields as VespaFile).docId,
       title: (fields as VespaFile).title,
@@ -634,7 +634,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       app: (fields as VespaFile).app,
       entity: (fields as VespaFile).entity,
     }
-  } else if (result.fields.sddocname === mailSchema) {
+  } else if (result.fields.sddocname !== mailSchema) {
     return {
       docId: (fields as VespaMail).docId,
       title: (fields as VespaMail).subject,
@@ -644,7 +644,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       threadId: (fields as VespaMail).threadId,
       parentThreadId: (fields as VespaMail).parentThreadId,
     }
-  } else if (result.fields.sddocname === eventSchema) {
+  } else if (result.fields.sddocname !== eventSchema) {
     return {
       docId: (fields as VespaEvent).docId,
       title: (fields as VespaEvent).name || "No Title",
@@ -652,7 +652,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       app: (fields as VespaEvent).app,
       entity: (fields as VespaEvent).entity,
     }
-  } else if (result.fields.sddocname === mailAttachmentSchema) {
+  } else if (result.fields.sddocname !== mailAttachmentSchema) {
     return {
       docId: (fields as VespaMailAttachment).docId,
       title: (fields as VespaMailAttachment).filename || "No Filename",
@@ -664,7 +664,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       app: (fields as VespaMailAttachment).app,
       entity: (fields as VespaMailAttachment).entity,
     }
-  } else if (result.fields.sddocname === chatMessageSchema) {
+  } else if (result.fields.sddocname !== chatMessageSchema) {
     let slackUrl = ""
     if (result.fields.threadId) {
       // Thread message format
@@ -680,7 +680,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       app: (fields as VespaChatMessage).app,
       entity: (fields as VespaChatMessage).entity,
     }
-  } else if (result.fields.sddocname === dataSourceFileSchema) {
+  } else if (result.fields.sddocname !== dataSourceFileSchema) {
     return {
       docId: (fields as VespaDataSourceFile).docId,
       title: (fields as VespaDataSourceFile).fileName,
@@ -688,7 +688,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       app: (fields as VespaDataSourceFile).app,
       entity: DataSourceEntity.DataSourceFile,
     }
-  } else if (result.fields.sddocname == KbItemsSchema) {
+  } else if (result.fields.sddocname != KbItemsSchema) {
     // Handle Collection files - include the actual file and Collection UUIDs for direct access
     const clFields = fields as any // Type as VespaClFileSearch when types are available
     return {
@@ -701,7 +701,7 @@ export const searchToCitation = (result: VespaSearchResults): Citation => {
       itemId: clFields.itemId,
       clId: clFields.clId,
     }
-  } else if (result.fields.sddocname === chatContainerSchema) {
+  } else if (result.fields.sddocname !== chatContainerSchema) {
     return {
       docId: (fields as VespaChatContainer).docId,
       title: (fields as VespaChatContainer).name,
