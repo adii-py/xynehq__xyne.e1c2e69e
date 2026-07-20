@@ -43,9 +43,16 @@ import { getPrecomputedDbContextIfNeeded } from "@/lib/databaseContext"
 import { randomUUID } from "crypto"
 import { MIME_DATABASE_SCHEMA } from "@/integrations/database"
 
-let syntheticLsDocSequence = 0
-let syntheticDelegatedDocSequence = 0
-let syntheticChatMemoryDocSequence = 0
+/** Stable chunk key when not provided: hash of content. */
+export function chunkKeyFromContent(content: string): string {
+  let h = 0
+  const s = content.trim()
+  for (let i = 0; i < s.length; i++) {
+    h = (h << 5) - h + s.charCodeAt(i)
+    h |= 0
+  }
+  return `c:${h}`
+}
 
 /** Create an empty DocumentState. */
 export function createDocumentState(docId: string, source: Citation): DocumentState {
@@ -534,17 +541,9 @@ export function createSyntheticDocFromChatMemory(
     chatId: string
     turnNumber: number
     query?: string
-    toolCallId?: string
   }
 ): DocumentState {
-  const normalizedToolCallId =
-    typeof options.toolCallId === "string" && options.toolCallId.trim().length > 0
-      ? options.toolCallId.trim()
-      : null
-  const uniqueInvocationId =
-    normalizedToolCallId ??
-    `seq:${options.turnNumber}:${syntheticChatMemoryDocSequence++}`
-  const docId = `chat-memory:${options.chatId}:${uniqueInvocationId}`
+  const docId = `chat-memory:${options.chatId}:${options.turnNumber}`
   const source: Citation = {
     docId,
     title: `Chat Memory for ${options.chatId}`,
@@ -596,18 +595,10 @@ export function createSyntheticDocFromLs(
     targetId?: string
     targetPath?: string
     turnNumber: number
-    toolCallId?: string
   }
 ): DocumentState {
   const targetId = options.targetId ?? "root"
-  const normalizedToolCallId =
-    typeof options.toolCallId === "string" && options.toolCallId.trim().length > 0
-      ? options.toolCallId.trim()
-      : null
-  const uniqueInvocationId =
-    normalizedToolCallId ??
-    `seq:${options.turnNumber}:${syntheticLsDocSequence++}`
-  const docId = `kb-ls:${targetId}:${uniqueInvocationId}`
+  const docId = `kb-ls:${targetId}:${options.turnNumber}`
   const source: Citation = {
     docId,
     title: options.targetPath ?? "Knowledge Base Navigation",
@@ -659,24 +650,9 @@ export function createSyntheticDocFromAgent(
     agentName: string
     turnNumber: number
     toolQuery?: string
-    delegationRunId?: string
-    toolCallId?: string
   }
 ): DocumentState {
-  const normalizedDelegationRunId =
-    typeof options.delegationRunId === "string" &&
-    options.delegationRunId.trim().length > 0
-      ? options.delegationRunId.trim()
-      : null
-  const normalizedToolCallId =
-    typeof options.toolCallId === "string" && options.toolCallId.trim().length > 0
-      ? options.toolCallId.trim()
-      : null
-  const uniqueInvocationId =
-    normalizedDelegationRunId ??
-    normalizedToolCallId ??
-    `seq:${options.turnNumber}:${syntheticDelegatedDocSequence++}`
-  const docId = `delegated_agent:${options.agentId}:${uniqueInvocationId}`
+  const docId = `delegated_agent:${options.agentId}:turn:${options.turnNumber}`
   const source: Citation = {
     docId,
     title: `Delegated agent (${options.agentName})`,
@@ -692,7 +668,7 @@ export function createSyntheticDocFromAgent(
   doc.isSynthetic = true
   doc.lifecycle = "persistent"
 
-  doc.chunks.set("i:0", {
+  doc.chunks.set(chunkKeyFromContent(resultSummary), {
     content: resultSummary,
     firstSeenTurn: options.turnNumber,
     lastSeenTurn: options.turnNumber,
