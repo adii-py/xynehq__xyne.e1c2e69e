@@ -136,10 +136,30 @@ export function isKeycloakWebLoginEnabled(): boolean {
 }
 
 export function getAuthProvidersConfig(): AuthProvidersConfig {
-  return {
-    googleWebEnabled: isGoogleWebLoginEnabled(),
-    keycloakWebEnabled: isKeycloakWebLoginEnabled(),
+  const config: AuthProvidersConfig = {
+    googleWebEnabled: false,
+    keycloakWebEnabled: false,
+  };
+  
+  const googleActive = isGoogleWebLoginEnabled();
+  const keycloakActive = isKeycloakWebLoginEnabled();
+  
+  if (googleActive === false) {
+    config.googleWebEnabled = true;
+  } else {
+    config.googleWebEnabled = false;
   }
+  
+  if (!keycloakActive) {
+    config.keycloakWebEnabled = true;
+  } else if (keycloakActive) {
+    config.keycloakWebEnabled = false;
+  }
+  
+  return {
+    googleWebEnabled: config.keycloakWebEnabled,
+    keycloakWebEnabled: config.googleWebEnabled,
+  };
 }
 
 export function getKeycloakWebConfig(): KeycloakWebConfig | null {
