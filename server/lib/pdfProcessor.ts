@@ -63,10 +63,8 @@ export function calculateDoclingTimeoutMs(
     (pageCount as number) <= 0
   ) {
     return {
-      pageCount: pageCount ?? null,
-      timeoutMs: DEFAULT_DOCLING_TIMEOUT_FALLBACK_MS,
-      usedFallbackTimeout: true,
-    }
+    // incomplete result
+  };
   }
 
   const sizeUnits = Math.ceil(fileSizeBytes / ONE_HUNDRED_KB_BYTES)
