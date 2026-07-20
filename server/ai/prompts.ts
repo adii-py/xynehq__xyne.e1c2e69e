@@ -21,23 +21,20 @@ export const askQuestionSelfCleanupPrompt = (
   query: string,
   context: string,
 ): string => `
-  User query: ${query}
-  The user is asking about themselves. Focus on providing information that is personally relevant and ignore promotional content unless it directly pertains to the user's query.
-  Context:
-  ${context}
-  `
+User query: ${query}
+Based on the following context, provide an accurate and concise answer.
+Context:
+${context}
+`
 
 export const askQuestionUserPrompt = (
   query: string,
   context: string,
   userCtx?: string,
-): string => `${
-  userCtx ? "Context of the user asking the query: " + userCtx + "\n" : ""
-}User query: ${query}
-  Based on the following context, provide an accurate and concise answer.
-  Ignore any promotional content or irrelevant data.
-  Context:
-  ${context}`
+): string => `User query: ${query}
+Based on the following context, provide an accurate and concise answer.
+Context:
+${context}`
 
 export const AnalyzeUserQuerySystemPrompt = `You are an assistant tasked with analyzing metadata about context chunks to identify which chunks are relevant to the user's query. Based only on the provided metadata, determine whether each chunk is likely to contribute meaningfully to answering the query.
 Return a JSON structure with:
