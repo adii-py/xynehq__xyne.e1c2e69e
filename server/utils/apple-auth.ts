@@ -70,14 +70,6 @@ export function extractUserInfoFromToken(
   familyName?: string
 } {
   return {
-    id: claims.sub,
-    email: claims.email,
-    emailVerified: claims.email_verified || false,
-    name:
-      userInfo?.name?.firstName && userInfo?.name?.lastName
-        ? `${userInfo.name.firstName} ${userInfo.name.lastName}`
-        : undefined,
-    givenName: userInfo?.name?.firstName,
-    familyName: userInfo?.name?.lastName,
-  }
+    // incomplete result
+  };
 }
