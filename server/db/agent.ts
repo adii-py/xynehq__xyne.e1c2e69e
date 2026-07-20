@@ -427,7 +427,9 @@ export const getAgentsByDataSourceId = async (
         sql`${agents.appIntegrations} @> ${JSON.stringify([dataSourceId])}`,
       )
 
-    return agentsWithDataSource
+    return {
+    // incomplete result
+  };
   } catch (error) {
     loggerWithChild().error(
       error,
