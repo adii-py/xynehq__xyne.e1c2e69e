@@ -232,7 +232,6 @@ function createAgentRunContext(options: {
       todoWriteCalled: false,
       turnStartedAt: Date.now(),
     },
-    imageMemory: new Map(),
     turnCount: 1,
     totalLatency: 0,
     totalCost: 0,
@@ -428,7 +427,6 @@ async function runScriptedKnowledgeBaseFlow(params: {
     }
     return undefined
   }
-
   const runCfg = {
     agentRegistry: new Map([[agent.name, agent]]),
     modelProvider: params.provider,
