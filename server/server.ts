@@ -233,7 +233,7 @@ import {
   getThreadSchema,
   sendThreadReplySchema,
   updateThreadReplySchema,
-  deleteThreadReplySchema,
+deleteThreadReplySchema,
 } from "@/api/threads"
 import { AuthRedirectError, InitialisationError } from "@/errors"
 import {
@@ -456,7 +456,6 @@ import {
   type OverallSystemHealthResponse,
 } from "@/health/type"
 import WebhookHandler from "@/services/WebhookHandler"
-import { preloadModelInfoCache } from "./ai/fetchModels"
 
 // Define Zod schema for delete datasource file query parameters
 const deleteDataSourceFileQuerySchema = z.object({
@@ -2287,6 +2286,7 @@ export const AppRoutes = app
     GetKbVespaContent,
   )
 
+<source_code>
   // Admin Dashboard Routes
   .get("/chats", zValidator("query", adminQuerySchema), GetAdminChats)
   .get("/agents", GetAdminAgents)
@@ -2687,6 +2687,7 @@ app.get(
       "google",
     )
     const refreshToken = await generateTokens(
+</source_code>
       userAcc.email,
       userAcc.role,
       userAcc.workspaceExternalId,

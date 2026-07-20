@@ -244,21 +244,6 @@ export const fetchModelConfigs = async (): Promise<
   const allowedModelIds = getAllowedModelIds()
   const modelRegistry: Record<string, AvailableModelConfig> = {}
 
-  const modelAllowlist = {
-    [Models.LiteLLM_Claude_Sonnet_4_6]: {
-      enabled: config.allowSonnet46,
-      name: "Claude Sonnet 4.6",
-    },
-    [Models.LiteLLM_Claude_Opus_4_6]: {
-      enabled: config.allowOpus46,
-      name: "Claude Opus 4.6",
-    },
-    [Models.LiteLLM_Claude_Haiku_4_5]: {
-      enabled: config.allowHaiku45,
-      name: "Claude Haiku 4.5",
-    },
-  } as const
-
   const isStaticLiteLLMModelEnabled = (modelId: string) => {
     const modelAllowlistInfo =
       modelAllowlist[modelId as keyof typeof modelAllowlist]
@@ -283,8 +268,22 @@ export const fetchModelConfigs = async (): Promise<
       modelInfo.model_info?.litellm_provider === "hosted_vllm"
 
     if (!isHostedVllm) {
-      const modelAllowlistInfo =
-        modelAllowlist[modelId as keyof typeof modelAllowlist]
+      const allowlist = {
+        [Models.LiteLLM_Claude_Sonnet_4_6]: {
+          enabled: config.allowSonnet46,
+          name: "Claude Sonnet 4.6",
+        },
+        [Models.LiteLLM_Claude_Opus_4_6]: {
+          enabled: config.allowOpus46,
+          name: "Claude Opus 4.6",
+        },
+        [Models.LiteLLM_Claude_Haiku_4_5]: {
+          enabled: config.allowHaiku45,
+          name: "Claude Haiku 4.5",
+        },
+      }
+
+      const modelAllowlistInfo = allowlist[modelId as keyof typeof allowlist]
 
       if (modelAllowlistInfo) {
         if (modelAllowlistInfo.enabled) {
