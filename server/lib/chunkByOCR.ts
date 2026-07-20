@@ -13,12 +13,7 @@ const Logger = getLogger(Subsystem.Integrations).child({
 const DEFAULT_MAX_CHUNK_BYTES = 1024
 const DEFAULT_IMAGE_DIR = "downloads/xyne_images_db"
 const DEFAULT_LAYOUT_PARSING_BASE_URL = "http://localhost:8000"
-const DEFAULT_LAYOUT_PARSING_FILE_TYPE = 0
-const DEFAULT_LAYOUT_PARSING_VISUALIZE = false
-const DEFAULT_LAYOUT_PARSING_TIMEOUT_MS = 300000
 const LAYOUT_PARSING_API_PATH = "/v2/models/layout-parsing/infer"
-const DEFAULT_MAX_PAGES_PER_LAYOUT_REQUEST = 100
-const TEXT_CHUNK_OVERLAP_CHARS = 32
 
 // Configuration constants
 const LAYOUT_PARSING_BASE_URL = process.env.LAYOUT_PARSING_BASE_URL || DEFAULT_LAYOUT_PARSING_BASE_URL
