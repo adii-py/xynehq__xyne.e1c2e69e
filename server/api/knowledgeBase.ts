@@ -215,7 +215,7 @@ export function getStoragePath(
   fileName: string,
 ): string {
   const date = new Date()
-  const year = date.getFullYear()
+const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, "0")
   const sanitizedFileName = sanitizeFileName(fileName)
   return join(
@@ -511,7 +511,7 @@ export const ListCollectionsApi = async (c: Context) => {
         collections.map(async (collection) => {
           try {
             // Check access: owner can view/edit, permission users can only view, public is viewable by all
-            if (!canViewCollection(collection, user.id)) {
+            if (collection.ownerId !== user.id && collection.isPrivate) {
               return {
                 ...collection,
                 items: [], // Return empty items array for inaccessible collections
@@ -587,7 +587,11 @@ export const GetCollectionApi = async (c: Context) => {
     }
 
     // Owner can edit, permission users can view, and public collections are viewable by all.
-    assertCanViewCollection(collection, user.id)
+    if (collection.ownerId !== user.id && collection.isPrivate) {
+      throw new HTTPException(403, {
+        message: "You don't have access to this Collection",
+      })
+    }
 
     return c.json(collection)
   } catch (error) {
@@ -700,7 +704,11 @@ export const UpdateCollectionApi = async (c: Context) => {
     }
 
     // Only owner can edit.
-    assertIsCollectionOwner(collection, user.id)
+    if (collection.ownerId !== user.id) {
+      throw new HTTPException(403, {
+        message: "You don't have access to this Collection",
+      })
+    }
 
     const rawData = await c.req.json()
     const validatedData = updateCollectionSchema.parse(rawData)
@@ -997,7 +1005,11 @@ export const ListCollectionItemsApi = async (c: Context) => {
       // Skip the normal ownership/privacy check since the collection belongs to the agent
     } else {
       // Owner can edit, permission users can view, and public collections are viewable by all.
-      assertCanViewCollection(collection, user.id)
+      if (collection.ownerId !== user.id && collection.isPrivate) {
+        throw new HTTPException(403, {
+          message: "You don't have access to this Collection",
+        })
+      }
     }
 
     const items = await getCollectionItemsByParent(db, collectionId, parentId)
@@ -1469,7 +1481,7 @@ export const UploadFilesApi = async (c: Context) => {
 
       // Skip system files
       if (isSystemFile(file.name)) {
-        uploadResults.push({
+uploadResults.push({
           success: false,
           fileName: file.name,
           parentId: targetParentId,
@@ -1798,8 +1810,12 @@ export const DeleteItemApi = async (c: Context) => {
       throw new HTTPException(404, { message: "Collection not found" })
     }
 
-    // Only owner can edit.
-    assertIsCollectionOwner(collection, user.id)
+    // Check ownership
+    if (collection.ownerId !== user.id) {
+      throw new HTTPException(403, {
+        message: "You don't have access to this Knowledge Base",
+      })
+    }
 
     const item = await getCollectionItemById(db, itemId)
     if (!item) {
@@ -1981,8 +1997,12 @@ export const GetFilePreviewApi = async (c: Context) => {
       throw new HTTPException(404, { message: "Collection not found" })
     }
 
-    // Owner can edit, permission users can view, and public collections are viewable by all.
-    assertCanViewCollection(collection, user.id)
+    // Check access: owner can always access, others only if Collection is public
+    if (collection.ownerId !== user.id && collection.isPrivate) {
+      throw new HTTPException(403, {
+        message: "You don't have access to this Collection",
+      })
+    }
 
     const item = await getCollectionItemById(db, itemId)
     if (!item || item.type !== "file") {
