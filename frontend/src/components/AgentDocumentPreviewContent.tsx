@@ -10,6 +10,7 @@ export interface AgentDocumentPayload {
   title?: string
   agentName: string
   content: string
+  summary?: string | null
   reasoning?: string | null
   citations?: AgentSourceCitation[]
   createdAt: string
@@ -217,7 +218,49 @@ const AgentDocumentPreviewContent: React.FC<AgentDocumentPreviewContentProps> = 
       <div className="flex-1 overflow-auto p-6 min-h-0">
         {activeTab === "content" && (
           <div className="max-w-none">
+            {doc.summary ? (
+              <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg mb-6 border-l-4 border-blue-400">
+                <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-300 mb-2">
+                  Summary
+                </h4>
+                <div className="text-sm text-blue-800 dark:text-blue-200">
+                  <AgentResponseMarkdown source={doc.summary} />
+                </div>
+              </div>
+            ) : null}
             <AgentResponseMarkdown source={doc.content} />
+            {doc.confidence != null ? (
+              <div className="mt-6 pt-4 border-t dark:border-gray-700">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    Confidence Score
+                  </span>
+                  <span
+                    className={`text-sm font-semibold ${
+                      doc.confidence >= 0.8
+                        ? "text-green-600 dark:text-green-400"
+                        : doc.confidence >= 0.5
+                          ? "text-yellow-600 dark:text-yellow-400"
+                          : "text-red-600 dark:text-red-400"
+                    }`}
+                  >
+                    {Math.round(doc.confidence * 100)}%
+                  </span>
+                </div>
+                <div className="mt-2 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      doc.confidence >= 0.8
+                        ? "bg-green-500"
+                        : doc.confidence >= 0.5
+                          ? "bg-yellow-500"
+                          : "bg-red-500"
+                    }`}
+                    style={{ width: `${doc.confidence * 100}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
 

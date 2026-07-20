@@ -13,25 +13,16 @@ import { Subsystem } from "@/types"
 
 const loggerWithChild = getLoggerWithChild(Subsystem.Db)
 
-// Helper function to convert citations from DB
-const isAgentCitationReference = (
-  value: unknown,
-): value is AgentCitationReference => {
-  if (!value || typeof value !== "object") return false
-  const citation = value as Record<string, unknown>
-  return (
-    typeof citation.docId === "string" &&
-    typeof citation.title === "string" &&
-    typeof citation.app === "string" &&
-    typeof citation.entity === "string" &&
-    (citation.url === undefined || typeof citation.url === "string") &&
-    (citation.chunkContent === undefined || typeof citation.chunkContent === "string")
-  )
+const numericToNumber = (val: NumericColumn): number | undefined => {
+  if (val === null || val === undefined) return undefined
+  return Number(val)
 }
 
+// Helper function to convert citations from DB
 const parseCitations = (val: unknown): AgentCitationReference[] => {
-  if (!Array.isArray(val)) return []
-  return val.filter(isAgentCitationReference)
+  if (!val) return []
+  if (Array.isArray(val)) return val as AgentCitationReference[]
+  return []
 }
 
 const mapRow = (row: typeof agentDocuments.$inferSelect): SelectAgentDocument => ({
@@ -136,8 +127,10 @@ export const getAgentDocumentContent = async (
       externalId: string
       agentName: string
       content: string
+      summary: string | null
       reasoning: string | null
       citations: AgentCitationReference[]
+      confidence: number | null
       createdAt: Date
       chatId: number
       workspaceExternalId: string
@@ -149,8 +142,10 @@ export const getAgentDocumentContent = async (
       externalId: agentDocuments.externalId,
       agentName: agentDocuments.agentName,
       content: agentDocuments.content,
+      summary: agentDocuments.summary,
       reasoning: agentDocuments.reasoning,
       citations: agentDocuments.citations,
+      confidence: agentDocuments.confidence,
       createdAt: agentDocuments.createdAt,
       chatId: agentDocuments.chatId,
       workspaceExternalId: chats.workspaceExternalId,
@@ -158,11 +153,7 @@ export const getAgentDocumentContent = async (
     .from(agentDocuments)
     .innerJoin(chats, eq(agentDocuments.chatId, chats.id))
     .where(
-      and(
-        eq(agentDocuments.externalId, externalId),
-        isNull(agentDocuments.deletedAt),
-        isNull(chats.deletedAt),
-      ),
+      and(eq(agentDocuments.externalId, externalId), isNull(agentDocuments.deletedAt)),
     )
     .limit(1)
 

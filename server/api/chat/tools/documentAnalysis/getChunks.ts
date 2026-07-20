@@ -1,15 +1,12 @@
-import { ToolResponse, ToolErrorCodes } from "@juspay-xyne-jaf/jaf"
-import type { Tool } from "@juspay-xyne-jaf/jaf"
+import { ToolResponse, ToolErrorCodes } from "@xynehq/jaf"
+import type { Tool } from "@xynehq/jaf"
 import { GetDocumentsByDocIds } from "@/search/vespa"
+import type { ToolRawDocument, RawChunkWithScore } from "@/api/chat/agent-schemas"
 import type { AgentRunContext } from "@/api/chat/agent-schemas"
 import { getTracer, type Span } from "@/tracer"
-import type { VespaSearchResult } from "@xyne/vespa-ts"
+import { Apps } from "@xyne/vespa-ts/types"
 import type { GetChunksInput } from "./types"
 import { z } from "zod"
-import {
-  formatSearchToolResponse,
-  formatSearchToolResponseAsRawDocuments,
-} from "../utils"
 
 /**
  * Schema for get_chunks tool parameters
@@ -17,81 +14,8 @@ import {
 const getChunksInputSchema = z.object({
   docId: z.string().describe("Document ID to read from"),
   offset: z.number().int().min(0).describe("Starting chunk index (0-based)"),
-  limit: z.number().int().min(1).max(10).describe("Number of chunks to fetch (2-5 recommended)"),
+  limit: z.number().int().min(1).max(20).describe("Number of chunks to fetch (5-10 recommended)"),
 })
-
-function getValidatedChunkFields(fields: Record<string, unknown>): {
-  chunksSummary: string[]
-  chunkPositions: number[]
-} | null {
-  const chunksSummaryRaw = fields.chunks_summary
-  const chunkPositionsRaw = fields.chunks_pos_summary
-
-  const chunksSummary =
-    Array.isArray(chunksSummaryRaw) &&
-    chunksSummaryRaw.every((chunk) => typeof chunk === "string")
-      ? chunksSummaryRaw
-      : null
-
-  if (!chunksSummary) {
-    return null
-  }
-
-  const chunkPositions =
-    Array.isArray(chunkPositionsRaw) &&
-    chunkPositionsRaw.every((pos) => typeof pos === "number")
-      ? chunkPositionsRaw
-      : null
-
-  if (chunkPositions) {
-    return { chunksSummary, chunkPositions }
-  }
-
-  return {
-    chunksSummary,
-    chunkPositions: chunksSummary.map((_, idx) => idx),
-  }
-}
-
-function normalizeWindowedVespaHit(
-  doc: VespaSearchResult,
-  chunksSummary: string[],
-  chunkPositions: number[],
-  offset: number,
-  endOffset: number,
-): VespaSearchResult {
-  const fields = doc.fields as Record<string, unknown>
-
-  const windowedChunks = chunksSummary.slice(offset, endOffset)
-  const windowedPositions: number[] = []
-  for(let i = offset; i < endOffset; i++) {
-    windowedPositions.push(chunkPositions[i] ?? i)
-  }
-  const chunkScoresCells: Record<string, number> = {}
-  for (let i = 0; i < windowedChunks.length; i++) {
-    chunkScoresCells[String(i)] = 1
-  }
-
-  const existingMatchfeatures =
-    fields.matchfeatures && typeof fields.matchfeatures === "object"
-      ? (fields.matchfeatures as Record<string, unknown>)
-      : {}
-
-  return {
-    ...doc,
-    fields: {
-      ...fields,
-      chunks_summary: windowedChunks,
-      chunks_pos_summary: windowedPositions,
-      matchfeatures: {
-        ...existingMatchfeatures,
-        chunk_scores: {
-          cells: chunkScoresCells,
-        },
-      },
-    },
-  } as VespaSearchResult
-}
 
 /**
    * Get chunks tool - deterministic fetch of document chunks
@@ -138,9 +62,9 @@ function normalizeWindowedVespaHit(
       } finally {
         directFetchSpan.end()
       }
+
       
-      
-      const doc = result?.root?.children?.[0] as VespaSearchResult
+      const doc = result?.root?.children?.[0]
       if (!doc) {
         return ToolResponse.error(
           ToolErrorCodes.NOT_FOUND,
@@ -149,17 +73,41 @@ function normalizeWindowedVespaHit(
         )
       }
 
-      // Extract chunks from document fields to validate requested window.
-      const fields = doc.fields as Record<string, unknown>
-      const validatedChunkFields = getValidatedChunkFields(fields)
-      if (!validatedChunkFields) {
-        return ToolResponse.error(
-          ToolErrorCodes.INVALID_INPUT,
-          "Document has invalid or missing chunk summaries",
-          { toolName: "read_document", docId }
-        )
-      }
-      const { chunksSummary, chunkPositions } = validatedChunkFields
+      // Extract chunks from the document.
+      // Direct doc-id fetch commonly returns full `chunks`; fall back to summary/text shapes.
+      const fields = doc.fields as
+        | {
+            chunks?: Array<string | { chunk?: string; score?: number }>
+            chunks_summary?: Array<string | { chunk?: string; score?: number }>
+            text?: string
+            body?: string
+            title?: string
+          }
+        | undefined
+      const toChunkText = (
+        value: string | { chunk?: string; score?: number },
+      ): string => (typeof value === "string" ? value : value?.chunk ?? "")
+      const directChunks = Array.isArray(fields?.chunks)
+        ? fields.chunks.map(toChunkText)
+        : []
+      const summaryChunks = Array.isArray(fields?.chunks_summary)
+        ? fields.chunks_summary.map(toChunkText)
+        : []
+      const fallbackText =
+        typeof fields?.text === "string"
+          ? fields.text
+          : typeof fields?.body === "string"
+            ? fields.body
+            : ""
+      const chunksSummary =
+        directChunks.length > 0
+          ? directChunks
+          : summaryChunks.length > 0
+            ? summaryChunks
+            : fallbackText
+              ? [fallbackText]
+              : []
+      const title = fields?.title || "Untitled"
       const totalChunks = chunksSummary.length
 
       // Validate offset
@@ -171,40 +119,46 @@ function normalizeWindowedVespaHit(
         )
       }
 
+      // Slice chunks based on offset and limit
       const endOffset = Math.min(offset + limit, totalChunks)
-      const updatedDoc = normalizeWindowedVespaHit(
-        doc,
-        chunksSummary,
-        chunkPositions,
-        offset,
-        endOffset,
-      )
-      result.root.children[0] = updatedDoc
+      const slicedChunks = chunksSummary.slice(offset, endOffset)
 
+      // Build raw chunks with sequential keys
+      const chunks: RawChunkWithScore[] = slicedChunks.map((content: string, idx: number) => ({
+        chunkKey: `seq:${offset + idx}`,
+        content,
+        score: 1.0, // Deterministic fetch - no scoring
+      }))
 
-      const rawDocuments = await formatSearchToolResponseAsRawDocuments(
-        result,
-        { email: context.user.email },
-      )
-      const fragments = await formatSearchToolResponse(result, {
-        email: context.user.email,
-        query: `read_document docId=${docId} offset=${offset} limit=${limit}`,
-        userId: context.user?.numericId,
-        workspaceId: context.user?.workspaceNumericId,
-      })
+      // Build citation source (minimal version)
+      const source = {
+        docId,
+        title,
+        url: "",
+        app: Apps.Xyne,
+        entity: "document" as any,
+      }
+
+      // Build the raw document
+      const rawDocument: ToolRawDocument = {
+        docId,
+        relevance: 1.0,
+        source,
+        chunks,
+        vespaHit: doc as any,
+      }
+
       const hasMore = endOffset < totalChunks
-      const windowDetails = `Read window: chunks ${offset}-${endOffset - 1} of ${totalChunks} (fetched ${endOffset - offset}, hasMore=${hasMore ? "yes" : "no"}${hasMore ? `, nextOffset=${endOffset}` : ""}).`
-      const enrichedFragments = fragments.map((fragment, idx) =>
-        idx === 0
-          ? {
-              ...fragment,
-              content: `${windowDetails}\n\n${fragment.content}`,
-            }
-          : fragment,
-      )
 
       return ToolResponse.success(
-        { fragments: enrichedFragments, rawDocuments },
+        {
+          rawDocuments: [rawDocument],
+          chunksFetched: chunks.length,
+          totalChunks,
+          hasMore,
+          nextOffset: hasMore ? endOffset : null,
+          summary: `Fetched ${chunks.length} chunks from offset ${offset} to ${endOffset - 1}. Total document: ${totalChunks} chunks.`,
+        },
         {
           toolName: "read_document",
           estimatedCostUsd: 0.001, // Minimal cost for read operation

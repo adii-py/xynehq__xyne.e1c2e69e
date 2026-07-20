@@ -9,8 +9,13 @@
  * - Task-based sequential execution
  */
 
-import { answerContextMapFromFragments, userContext } from "@/ai/context"
+import {
+  answerContextMap,
+  answerContextMapFromFragments,
+  userContext,
+} from "@/ai/context"
 import { getModelValueFromLabel } from "@/ai/modelConfig"
+import { extractBestDocumentsPrompt } from "@/ai/prompts"
 import {
   extractBestDocumentIndexes,
   getProviderByModel,
@@ -50,6 +55,7 @@ import {
 import { getToolsByConnectorId } from "@/db/tool"
 import { getUserAndWorkspaceByEmail } from "@/db/user"
 import { getUserAccessibleAgents } from "@/db/userAgentPermission"
+import { getPrecomputedDbContextIfNeeded } from "@/lib/databaseContext"
 import { getLogger, getLoggerWithChild } from "@/logger"
 import { expandSheetIds } from "@/search/utils"
 import {
@@ -63,6 +69,8 @@ import {
   ChatSSEvents,
   DEFAULT_TEST_AGENT_ID,
   type ReasoningEventPayload,
+  ReasoningEventType,
+  type ReasoningStage,
   XyneTools,
 } from "@/shared/types"
 import { type Span, getTracer } from "@/tracer"
@@ -83,7 +91,14 @@ import {
   type StreamableHTTPClientTransportOptions,
 } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 import { isCuid } from "@paralleldrive/cuid2"
-import { Apps, SearchModes, type VespaSearchResult } from "@xyne/vespa-ts/types"
+import {
+  Apps,
+  AttachmentEntity,
+  KnowledgeBaseEntity,
+  SearchModes,
+  type VespaSearchResult,
+  type VespaSearchResults,
+} from "@xyne/vespa-ts/types"
 import {
   type Agent as JAFAgent,
   type Message as JAFMessage,
@@ -129,11 +144,10 @@ import { ReviewResultSchema, ToolExpectationSchema } from "./agent-schemas"
 import { isMessageAgentStopError, throwIfStopRequested } from "./agent-stop"
 import { buildAgentPromptAddendum } from "./agentPromptCreation"
 import { parseMessageText } from "./chat"
-import { normalizeKnowledgeBaseToolArgs } from "./knowledgeBaseToolArgs"
 import { getChunkCountPerDoc } from "./chunk-selection"
 import { type FinalToolsList, buildMCPJAFTools } from "./jaf-adapter"
 import { logJAFTraceEvent } from "./jaf-logging"
-import { makeXyneGenericJAFProvider } from "./jaf-generic-provider"
+import { makeXyneJAFProvider } from "./jaf-provider"
 import {
   buildAgentSystemPromptContextBlock,
   enforceMetadataConstraintsOnSelection,
@@ -177,11 +191,12 @@ import { getSlackRelatedMessagesTool } from "./tools/slack/getSlackMessages"
 import { getChunksTool } from "./tools/documentAnalysis"
 import {
   formatSearchToolResponseAsRawDocuments,
-  mapCitationsForAgentDocument,
   parseAgentAppIntegrations,
 } from "./tools/utils"
 import {
   documentMemoryToRawDocuments,
+  chunkKeyFromContent,
+  createDocumentState,
   getFragmentsForSynthesis,
   getFragmentsForSynthesisForDocs,
   getDocsWithSignalsInTurnRange,
@@ -197,7 +212,7 @@ import {
   cleanupExpiredSyntheticDocs,
   cleanupSyntheticDocsAfterReview,
 } from "./document-memory"
-import type { Citation, ImageCitation, MinimalAgentFragment } from "./types"
+import type { Citation, FragmentImageReference, ImageCitation, MinimalAgentFragment } from "./types"
 import {
   checkAndYieldCitationsForAgent,
   cleanCitationsFromResponse,
@@ -217,7 +232,10 @@ import { maybeCompactAndIndex } from "@/services/chatMemoryIndexer"
 import { runTurnEndPipeline } from "./turn-lifecycle"
 import {
   getInternalAgentConfig,
+  isInternalAgent,
   requiresAmbiguityResolution,
+  getAllInternalAgentCapabilities,
+  getAllInternalAgentBriefs,
   formatInternalAgentsForPrompt,
 } from "./agent-registry"
 import { AgentResponseConfidence } from "./utils"
@@ -420,7 +438,6 @@ function buildConversationHistoryForAgentRun(history: SelectMessage[]): {
     )
 
   const toText = (msg: SelectMessage) => normalizeUserMessageForHistory(msg)
-
   return {
     jafHistory: filtered.map((msg) => ({
       role: msg.messageRole === MessageRole.Assistant ? "assistant" : "user",
@@ -983,7 +1000,6 @@ function sanitizeChatMemoryForLLMContext(
     .trim()
   return sanitized ? sanitized : undefined
 }
-
 function buildLLMMemoryContextSection(context: AgentRunContext): string {
   const parts: string[] = []
   if (context.episodicMemoriesText?.trim()) {
@@ -1305,8 +1321,6 @@ function initializeAgentContext(
     stopController?: AbortController
     stopSignal?: AbortSignal
     modelId?: string
-    userMessageId?: number
-    userMessageExternalId?: string
   },
 ): AgentRunContext {
   const finalSynthesis: FinalSynthesisState = {
@@ -1331,8 +1345,6 @@ function initializeAgentContext(
       metadata: {},
     },
     message: {
-      id: options?.userMessageId,
-      externalId: options?.userMessageExternalId,
       text: messageText,
       attachments,
       timestamp: new Date().toISOString(),
@@ -1792,7 +1804,7 @@ async function prepareInitialAttachmentContext(
         results = await searchVespaInFiles(
           queryText,
           email,
-          attachmentFileIds,
+attachmentFileIds,
           {
             limit: fileIds?.length,
             alpha: userAlpha,
@@ -2156,7 +2168,6 @@ export async function afterToolExecutionHook(
       chatId,
       turnNumber: effectiveTurnNumber,
       query: toolQuery,
-      toolCallId: resolvedToolCallId,
     })
     context.currentTurnArtifacts.syntheticDocs.push(syntheticDoc)
     loggerWithChild({ email: context.user.email }).info(
@@ -2175,7 +2186,6 @@ export async function afterToolExecutionHook(
         targetId: lsData.target?.id,
         targetPath: lsData.target?.path,
         turnNumber: effectiveTurnNumber,
-        toolCallId: resolvedToolCallId,
       })
       context.currentTurnArtifacts.syntheticDocs.push(syntheticDoc)
       loggerWithChild({ email: context.user.email }).info(
@@ -2194,55 +2204,18 @@ export async function afterToolExecutionHook(
       (resultData as { agentId?: string })?.agentId ||
       (args as { agentId?: string })?.agentId ||
       "unknown"
-    const delegationRunId = (resultData as { delegationRunId?: string })
-      ?.delegationRunId
     const agentName = resolveDelegatedAgentName(context, agentId)
-    const citationCleanSummary = cleanCitationsFromResponse(resultSummary)
-    const syntheticDoc = createSyntheticDocFromAgent(citationCleanSummary, {
+    const syntheticDoc = createSyntheticDocFromAgent(resultSummary, {
       agentId,
       agentName,
       turnNumber: effectiveTurnNumber,
       toolQuery,
-      delegationRunId,
-      toolCallId: resolvedToolCallId,
     })
     context.currentTurnArtifacts.syntheticDocs.push(syntheticDoc)
     loggerWithChild({ email: context.user.email }).info(
       { toolName, agentId, agentName, docId: syntheticDoc.docId },
       "[afterToolExecutionHook] Created synthetic doc from delegated agent",
     )
-
-    const chatId = context.chat?.id
-    if (chatId) {
-      try {
-        const citations = mapCitationsForAgentDocument(
-          (resultData as { citations?: unknown }).citations,
-        )
-        const persistedDocument = await insertAgentDocument({
-          chatId,
-          messageId: context.message?.id,
-          agentId,
-          agentName,
-          content: resultSummary,
-          citations,
-        })
-        syntheticDoc.source.url = `/api/v1/agent-documents/${persistedDocument.externalId}/content`
-      } catch (error) {
-        loggerWithChild({ email: context.user.email }).error(
-          {
-            chatId,
-            agentId,
-            error: getErrorMessage(error),
-          },
-          "[afterToolExecutionHook] Failed to persist delegated agent document",
-        )
-      }
-    } else {
-      loggerWithChild({ email: context.user.email }).warn(
-        { agentId, chatExternalId: context.chat?.externalId },
-        "[afterToolExecutionHook] Skipping delegated agent document persistence because chat id is unavailable",
-      )
-    }
   }
 
   loggerWithChild({ email: context.user.email }).info(
@@ -2328,10 +2301,15 @@ export async function afterToolExecutionHook(
     const agentName = resolveDelegatedAgentName(context, agentId)
     const delegationArtifacts = await buildDelegatedAgentFragments({
       result,
+      agentId,
+      agentName,
+      turnNumber: effectiveTurnNumber,
+      sourceToolName: toolName,
       rawFragments: toolFragments,
       rawDocuments,
-      agentId: agentId ?? `${agentName}:${effectiveTurnNumber}`,
-      agentName,
+      context,
+      toolQuery,
+      resultSummary,
     })
     rawDocuments = delegationArtifacts.rawDocuments
     toolFragments = delegationArtifacts.fragments
@@ -2408,20 +2386,42 @@ export async function afterToolExecutionHook(
 
 export async function buildDelegatedAgentFragments(opts: {
   result: any
+  agentId?: string
+  agentName?: string
+  turnNumber: number
+  sourceToolName: string
   rawFragments: MinimalAgentFragment[]
   rawDocuments: ToolRawDocument[]
-  agentId: string
-  agentName: string
+  context: AgentRunContext
+  toolQuery: string
+  resultSummary: string
 }): Promise<{
   rawDocuments: ToolRawDocument[]
   fragments: MinimalAgentFragment[]
 }> {
-  const { result, rawFragments, rawDocuments, agentId, agentName } = opts
+  const {
+    result,
+    agentId,
+    agentName,
+    turnNumber,
+    sourceToolName,
+    rawFragments,
+    rawDocuments,
+    context,
+    toolQuery,
+    resultSummary,
+  } = opts
   const resultData = (result?.data as Record<string, unknown>) || {}
   const citations = resultData.citations as Citation[] | undefined
   const imageCitations = resultData.imageCitations as
     | ImageCitation[]
     | undefined
+  const fragmentTurn = Math.max(turnNumber, MIN_TURN_NUMBER)
+  const resolvedAgentId =
+    agentId || (resultData as { agentId?: string }).agentId || "unknown"
+  const normalizedAgentName =
+    agentName || resolvedAgentId || sourceToolName || "delegated_agent"
+
   const citedDocIds = new Set(
     Array.isArray(citations)
       ? citations.map((c) => c?.docId).filter((id): id is string => !!id)
@@ -2455,41 +2455,30 @@ export async function buildDelegatedAgentFragments(opts: {
     filteredFragments.map((f) => f?.id).filter((id): id is string => !!id),
   )
 
-  const resultSummary =
-    typeof resultData.resultSummary === "string"
-      ? resultData.resultSummary.trim()
-      : ""
-  const delegationRunId =
-    typeof resultData.delegationRunId === "string"
-      ? resultData.delegationRunId.trim()
-      : ""
-  const syntheticFragmentIdSuffix =
-    delegationRunId.length > 0 ? `${agentId}:${delegationRunId}` : agentId
-
-  const syntheticDelegatedAgentFragment: MinimalAgentFragment | null =
-    resultSummary.length > 0
-      ? {
-          id: syntheticFragmentIdSuffix,
-          content: resultSummary,
-          source: {
-            docId: `delegated_agent:${syntheticFragmentIdSuffix}:response`,
-            title: `Delegated agent (${agentName})`,
-            url: "",
-            app: Apps.Xyne,
-            entity: {
-              type: "agent",
-              name: agentName,
-            } as unknown as Citation["entity"],
-          },
-          confidence: 0.85,
-          visibleChunkIndices: [],
-        }
-      : null
+  const filteredFragmentsWithImages = filteredFragments.map((fragment) => {
+    const contentBlocks = fragment.contentBlocks ?? []
+    const filteredBlocks = contentBlocks.filter((block) => {
+      if (block.type !== "image") return true
+      const imgBlock = block as ImageContentBlock
+      return allowedImagePaths.has(imgBlock.imagePath)
+    })
+    return {
+      ...fragment,
+      contentBlocks:
+        filteredBlocks.length > 0 ? filteredBlocks : contentBlocks.length > 0
+          ? []
+          : undefined,
+      visibleChunkIndices: Array.isArray(fragment.visibleChunkIndices)
+        ? fragment.visibleChunkIndices
+        : [],
+    }
+  })
 
   return {
     rawDocuments: filteredRawDocuments,
-    fragments: syntheticDelegatedAgentFragment
-      ? [...filteredFragments, syntheticDelegatedAgentFragment]
+    fragments: filteredFragmentsWithImages,
+  }
+}
       : filteredFragments,
   }
 }
@@ -3172,7 +3161,7 @@ async function runReviewLLM(
     (modelOverride as Models) ||
     (defaultFastModel as Models) ||
     (defaultBestModel as Models)
-  const delegationNote =
+const delegationNote =
     options?.delegationEnabled === false
       ? "- Delegation tools (list_custom_agents/run_public_agent) were disabled for this run; do not flag their absence."
       : "- If delegation tools are available, ensure list_custom_agents precedes run_public_agent when delegation is appropriate."
@@ -3577,6 +3566,9 @@ function createListCustomAgentsTool(): Tool<unknown, AgentRunContext> {
         requiredCapabilities: validation.data.requiredCapabilities,
         maxAgents: validation.data.maxAgents,
         mcpAgents: context.mcpAgents,
+        // Always expose deep_document_agent; expose other agents only in delegated mode.
+        includeBuiltInDeepAgent: true,
+        allowNonBuiltInAgents: context.delegationEnabled,
       })
       Logger.debug(
         { params: validation.data, email: context.user.email },
@@ -3754,7 +3746,19 @@ function createRunPublicAgentTool(): Tool<unknown, AgentRunContext> {
                 } as MinimalAgentFragment
               })
             : []
-      const rawDocuments = (metadata as any).rawDocuments as ToolRawDocument[]
+      const rawDocumentsUnfiltered = Array.isArray((metadata as any).rawDocuments)
+        ? ((metadata as any).rawDocuments as ToolRawDocument[])
+        : []
+      const citations = Array.isArray((metadata as any).citations)
+        ? ((metadata as any).citations as Citation[])
+        : []
+      const citedDocIds = new Set(
+        citations.map((c) => c?.docId).filter((id): id is string => !!id),
+      )
+      const rawDocuments =
+        citedDocIds.size === 0
+          ? []
+          : rawDocumentsUnfiltered.filter((d) => citedDocIds.has(d.docId))
       const resultSummary =
         typeof toolOutput.result === "string"
           ? toolOutput.result
@@ -4404,7 +4408,7 @@ export async function MessageAgents(c: Context): Promise<Response> {
       throw new HTTPException(400, { message: "Message is required" })
     }
 
-    message = safeDecodeURIComponent(message)
+message = safeDecodeURIComponent(message)
     rootSpan.setAttribute("message", message)
     rootSpan.setAttribute("chatId", chatId || "new")
 
@@ -4793,8 +4797,6 @@ export async function MessageAgents(c: Context): Promise<Response> {
             chatId: chatRecord.id as number,
             stopController,
             modelId: agenticModelId,
-            userMessageId: lastPersistedMessageId,
-            userMessageExternalId: lastPersistedMessageExternalId,
           },
         )
         agentContextRef = agentContext
@@ -6033,7 +6035,7 @@ export async function MessageAgents(c: Context): Promise<Response> {
                     chatId: agentContext.chat.externalId,
                     turn: currentTurn,
                     answerPreview: truncateValue(answer, 500),
-                    citationsCount: citations.length,
+citationsCount: citations.length,
                     imageCitationsCount: imageCitations.length,
                   },
                   "[MessageAgents][FinalSynthesis] Persist + End at tool_call_end",
@@ -6509,12 +6511,629 @@ type ListAgentsParams = {
   requiredCapabilities?: string[]
   maxAgents?: number
   mcpAgents?: MCPVirtualAgentRuntime[]
+  allowNonBuiltInAgents?: boolean
+  /** @deprecated This is now controlled by the agent registry. Internal agents are always included. */
+  includeBuiltInDeepAgent?: boolean
 }
 
 export async function listCustomAgentsSuitable(
   params: ListAgentsParams,
 ): Promise<ListCustomAgentsOutput> {
   const maxAgents = Math.min(Math.max(params.maxAgents ?? 5, 1), 10)
+  const allowNonBuiltInAgents = params.allowNonBuiltInAgents ?? true
+  const includeBuiltInDeepAgent = params.includeBuiltInDeepAgent ?? true
+  let workspaceDbId = params.workspaceNumericId
+  let userDbId = params.userId
+  const mcpAgentsFromContext = allowNonBuiltInAgents ? (params.mcpAgents ?? []) : []
+
+  if (!workspaceDbId || !userDbId) {
+    const userAndWorkspace: InternalUserWorkspace =
+
+@@ -6262,18 +6289,20 @@ export async function listCustomAgentsSuitable(
+    userDbId = Number(userAndWorkspace.user.id)
+  }
+
+-  const accessibleAgents = allowNonBuiltInAgents
+-    ? await getUserAccessibleAgents(
+-        db,
+-        userDbId!,
+-        workspaceDbId!,
+-        25,
+-        0,
+-      )
+-    : []
+-
+-  // Note: internal agents from the registry are always included, so there's always something to evaluate
++  const accessibleAgents = await getUserAccessibleAgents(
++    db,
++    userDbId!,
++    workspaceDbId!,
++    25,
++    0,
++  )
+ 
++  if (!accessibleAgents.length && mcpAgentsFromContext.length === 0) {
++    return {
++      agents: [],
++      totalEvaluated: 0,
++    }
++  }
+   let connectorState = createEmptyConnectorState()
+   try {
+     connectorState = await getUserConnectorState(db, params.userEmail)
+
+@@ -6318,10 +6347,8 @@ export async function listCustomAgentsSuitable(
+     isPublic: true,
+     resourceAccess: [],
+   }))
+-  // Note: Internal agents are NOT included here - they are exposed via system prompt
+-  // This function returns only user-defined (custom) agents and MCP agents
+   const combinedBriefs = [...briefs, ...mcpBriefs]
+-  const totalEvaluated = combinedBriefs.length
++  const totalEvaluated = accessibleAgents.length + mcpBriefs.length
+ 
+   const systemPrompt = [
+     "You are routing queries to the best custom agent.",
+
+</diff_hunks>
+
+NOTES:
+- The diff line numbers may not match the section exactly because the code has evolved. Match changes by content and structure, not by line numbers.
+- DO NOT MAKE ANY OTHER CHANGES TO THE SOURCE CODE. If a line was not explicitly added or removed in the diff, it should remain unchanged in the output.
+- Only make changes based on lines that were:
+    * Added (have a + in front of them)
+    * Removed (have a - in front of them)
+- DO NOT PROVIDE ANY TEXT ASIDE FROM THE REWRITTEN SECTION. ANSWER WITH ONLY THE REWRITTEN CODE.
+
+OUTPUT: </think>                     citationsCount: citations.length,
+                    imageCitationsCount: imageCitations.length,
+                  },
+                  "[MessageAgents][FinalSynthesis] Persist + End at tool_call_end",
+                )
+                const finalizedState = await finalizeMainRunResponse({
+                  db,
+                  persistContext: {
+                    chatRecord,
+                    user,
+                    workspace: { externalId: workspace.externalId },
+                    agenticModelId,
+                    totalCost: agentContext.totalCost,
+                    tokenUsage: agentContext.tokenUsage,
+                    requestStartMs,
+                  },
+                  persistData: {
+                    answer,
+                    citations,
+                    imageCitations,
+                    citationMap,
+                    thinkingLog,
+                  },
+                  persistTrace,
+                  stream,
+                  chatExternalId: agentContext.chat.externalId,
+                  state: {
+                    responseFinalized,
+                    assistantMessageId,
+                    lastPersistedMessageId,
+                    lastPersistedMessageExternalId,
+                  },
+                })
+                responseFinalized = finalizedState.responseFinalized
+                assistantMessageId = finalizedState.assistantMessageId
+                lastPersistedMessageId = finalizedState.lastPersistedMessageId
+                lastPersistedMessageExternalId =
+                  finalizedState.lastPersistedMessageExternalId
+                if (responseFinalized) {
+                  Logger.debug(
+                    { chatId: agentContext.chat.externalId },
+                    "[MessageAgents] stream end emitted (after synthesis tool_call_end)",
+                  )
+                }
+              }
+
+              toolEndSpan?.end()
+              break
+            }
+
+            case "assistant_message": {
+              const assistantSpan = turnSpan?.startSpan("assistant_message")
+              Logger.debug(
+                {
+                  turn: currentTurn,
+                  hasToolCalls:
+                    Array.isArray(evt.data.message?.tool_calls) &&
+                    (evt.data.message.tool_calls?.length ?? 0) > 0,
+                  contentPreview:
+                    getTextContent(evt.data.message.content)?.slice(0, 200) ||
+                    "",
+                  chatId: agentContext.chat.externalId,
+                },
+                "[MessageAgents] Assistant output received",
+              )
+              const content = getTextContent(evt.data.message.content) || ""
+              const hasToolCalls =
+                Array.isArray(evt.data.message?.tool_calls) &&
+                (evt.data.message.tool_calls?.length ?? 0) > 0
+              assistantSpan?.setAttribute("content_length", content.length)
+              assistantSpan?.setAttribute("has_tool_calls", hasToolCalls)
+
+              if (content) {
+                const extractedExpectations = extractExpectedResults(content)
+                Logger.debug(
+                  {
+                    turn: currentTurn,
+                    extractedCount: extractedExpectations.length,
+                    extractedExpectations,
+                    chatId: agentContext.chat.externalId,
+                  },
+                  "[DEBUG] Extracted expectations from assistant message",
+                )
+                if (extractedExpectations.length > 0) {
+                  await emitReasoningEvent(
+                    emitReasoningStep,
+                    ReasoningSteps.expectationsSet(),
+                  )
+                  pendingExpectations.push(...extractedExpectations)
+                  agentContext.currentTurnArtifacts.expectations.push(
+                    ...extractedExpectations,
+                  )
+                  if (currentTurn > 0) {
+                    recordExpectationsForTurn(
+                      currentTurn,
+                      extractedExpectations,
+                    )
+                  } else {
+                    expectationBuffer.push(...extractedExpectations)
+                  }
+                }
+              }
+
+              if (hasToolCalls) {
+                // Tool intent is emitted by the tool_requests handler — no duplicate here.
+                assistantSpan?.end()
+                break
+              }
+
+              if (agentContext.finalSynthesis.suppressAssistantStreaming) {
+                // Only emit synthesisCompleted here if the synthesizeFinalAnswer tool
+                // hasn't already done so (it sets .completed = true before emitting).
+                if (content?.trim() && !agentContext.finalSynthesis.completed) {
+                  agentContext.finalSynthesis.ackReceived = true
+                  await emitReasoningEvent(
+                    emitReasoningStep,
+                    ReasoningSteps.synthesisCompleted(),
+                  )
+                }
+                assistantSpan?.end()
+                break
+              }
+
+              if (content) {
+                if (requiresFinalSynthesis(agentContext)) {
+                  bufferGeneratedText(content)
+                } else {
+                  await deliverGeneratedText(content)
+                }
+              }
+              assistantSpan?.end()
+              break
+            }
+
+            case "token_usage": {
+              const tokenUsageSpan = jafStreamingSpan.startSpan("token_usage")
+              tokenUsageSpan.setAttribute("prompt_tokens", evt.data.prompt ?? 0)
+              tokenUsageSpan.setAttribute(
+                "completion_tokens",
+                evt.data.completion ?? 0,
+              )
+              tokenUsageSpan.setAttribute("total_tokens", evt.data.total ?? 0)
+              tokenUsageSpan.end()
+              break
+            }
+
+            case "guardrail_violation": {
+              const guardrailSpan = jafStreamingSpan.startSpan(
+                "guardrail_violation",
+              )
+              guardrailSpan.setAttribute("stage", evt.data.stage)
+              guardrailSpan.setAttribute("reason", evt.data.reason)
+              guardrailSpan.end()
+              break
+            }
+
+            case "decode_error": {
+              const decodeSpan = jafStreamingSpan.startSpan("decode_error")
+              decodeSpan.setAttribute(
+                "errors",
+                JSON.stringify(evt.data.errors ?? []),
+              )
+              decodeSpan.end()
+              break
+            }
+
+            case "handoff_denied": {
+              const handoffSpan = jafStreamingSpan.startSpan("handoff_denied")
+              handoffSpan.setAttribute("from", evt.data.from)
+              handoffSpan.setAttribute("to", evt.data.to)
+              handoffSpan.setAttribute("reason", evt.data.reason)
+              handoffSpan.end()
+              break
+            }
+
+            case "clarification_requested": {
+              const clarificationSpan = jafStreamingSpan.startSpan(
+                "clarification_requested",
+              )
+              clarificationSpan.setAttribute(
+                "clarification_id",
+                evt.data.clarificationId,
+              )
+              clarificationSpan.setAttribute("question", evt.data.question)
+              clarificationSpan.setAttribute(
+                "options_count",
+                evt.data.options.length,
+              )
+              clarificationSpan.end()
+              break
+            }
+
+            case "clarification_provided": {
+              const clarificationProvidedSpan = jafStreamingSpan.startSpan(
+                "clarification_provided",
+              )
+              clarificationProvidedSpan.setAttribute(
+                "clarification_id",
+                evt.data.clarificationId,
+              )
+              clarificationProvidedSpan.setAttribute(
+                "selected_id",
+                evt.data.selectedId,
+              )
+              clarificationProvidedSpan.end()
+              break
+            }
+
+            case "final_output": {
+              const finalOutputSpan = jafStreamingSpan.startSpan("final_output")
+              const output = evt.data.output
+              if (
+                !agentContext.finalSynthesis.suppressAssistantStreaming &&
+                typeof output === "string" &&
+                output.length > 0
+              ) {
+                const remaining = output.slice(generatedText.length)
+                if (remaining) {
+                  if (requiresFinalSynthesis(agentContext)) {
+                    bufferGeneratedText(remaining)
+                  } else {
+                    await deliverGeneratedText(remaining)
+                  }
+                }
+              }
+              finalOutputSpan.setAttribute(
+                "output_length",
+                typeof output === "string" ? output.length : 0,
+              )
+              finalOutputSpan.end()
+              break
+            }
+
+            case "run_end": {
+              const runEndSpan = jafStreamingSpan.startSpan("run_end")
+              const outcome = evt.data.outcome
+              runEndSpan.setAttribute(
+                "outcome_status",
+                outcome?.status ?? "unknown",
+              )
+              if (outcome?.status === "error") {
+                if (stopController.signal.aborted) {
+                  await persistTraceForLastMessage()
+                  break
+                }
+                const err = outcome.error
+                const errDetail =
+                  err && typeof err === "object" && "detail" in err
+                    ? (err as { detail?: string }).detail
+                    : undefined
+                const errMsg =
+                  err?._tag === "MaxTurnsExceeded"
+                    ? `Max turns exceeded: ${err.turns}`
+                    : errDetail ||
+                      (err && typeof (err as any).reason === "string"
+                        ? (err as any).reason
+                        : getErrorMessage(err) || "Execution error")
+
+                loggerWithChild({ email }).error(
+                  {
+                    chatId: agentContext.chat.externalId,
+                    runId,
+                    errorTag: err?._tag,
+                    detail: errMsg,
+                  },
+                  "[MessageAgents] Agent run ended with error",
+                )
+
+                if (!stream.closed) {
+                  await stream.writeSSE({
+                    event: ChatSSEvents.Error,
+                    data: JSON.stringify({
+                      error: err?._tag,
+                      message: errMsg,
+                    }),
+                  })
+                  await stream.writeSSE({
+                    event: ChatSSEvents.End,
+                    data: "",
+                  })
+                }
+                await persistErrorToUserMessage(
+                  db,
+                  userMessageExternalId,
+                  errMsg,
+                  email,
+                  "run_end",
+                )
+                await persistTraceForLastMessage()
+              } else {
+                if (
+                  !responseFinalized &&
+                  requiresFinalSynthesis(agentContext) &&
+                  !agentContext.finalSynthesis.requested
+                ) {
+                  Logger.warn(
+                    {
+                      chatId: agentContext.chat.externalId,
+                      bufferedTextLength: bufferedText.length,
+                      generatedTextLength: generatedText.length,
+                    },
+                    "[MessageAgents][FinalSynthesis] Repairing  skipped synthesis call at run_end",
+                  )
+                  const repairResult = await runFinalSynthesisCall(agentContext)
+                  if (
+                    (repairResult as { status?: string }).status === "error"
+                  ) {
+                    const repairError =
+                      (repairResult as { error?: { message?: string } }).error
+                        ?.message || "Final synthesis tool failed."
+                    loggerWithChild({ email }).error(
+                      {
+                        chatId: agentContext.chat.externalId,
+                        error: repairError,
+                      },
+                      "[MessageAgents][FinalSynthesis] Repair call failed at run_end",
+                    )
+                    if (!stream.closed) {
+                      await stream.writeSSE({
+                        event: ChatSSEvents.Error,
+                        data: JSON.stringify({
+                          error: "final_synthesis_repair_failed",
+                          message: repairError,
+                        }),
+                      })
+                      await stream.writeSSE({
+                        event: ChatSSEvents.End,
+                        data: "",
+                      })
+                    }
+                    responseFinalized = true
+                    await persistErrorToUserMessage(
+                      db,
+                      userMessageExternalId,
+                      repairError,
+                      email,
+                      "run_end_repair",
+                    )
+                    await persistTraceForLastMessage()
+                    runEndSpan.end()
+                    endJafSpan()
+                    break
+                  }
+                }
+
+                const finalizedState = await finalizeMainRunResponse({
+                  db,
+                  persistContext: {
+                    chatRecord,
+                    user,
+                    workspace: { externalId: workspace.externalId },
+                    agenticModelId,
+                    totalCost: agentContext.totalCost,
+                    tokenUsage: agentContext.tokenUsage,
+                    requestStartMs,
+                  },
+                  persistData: {
+                    answer,
+                    citations,
+                    imageCitations,
+                    citationMap,
+                    thinkingLog,
+                  },
+                  persistTrace,
+                  stream,
+                  chatExternalId: agentContext.chat.externalId,
+                  state: {
+                    responseFinalized,
+                    assistantMessageId,
+                    lastPersistedMessageId,
+                    lastPersistedMessageExternalId,
+                  },
+                })
+                responseFinalized = finalizedState.responseFinalized
+                assistantMessageId = finalizedState.assistantMessageId
+                lastPersistedMessageId = finalizedState.lastPersistedMessageId
+                lastPersistedMessageExternalId =
+                  finalizedState.lastPersistedMessageExternalId
+                if (
+                  !responseFinalized &&
+                  bufferedText &&
+                  !agentContext.finalSynthesis.requested
+                ) {
+                  Logger.warn(
+                    {
+                      chatId: agentContext.chat.externalId,
+                      bufferedTextLength: bufferedText.length,
+                    },
+                    "[MessageAgents][FinalSynthesis] Buffered direct answer was discarded without finalization",
+                  )
+                }
+              }
+              runEndSpan.end()
+              endJafSpan()
+              break
+            }
+          }
+        }
+
+        endJafSpan()
+        rootSpan.end()
+      } catch (error) {
+        if (stopController.signal.aborted || isMessageAgentStopError(error)) {
+          loggerWithChild({ email }).info(
+            { chatId: chatRecord.externalId },
+            "MessageAgents stream terminated due to stop request",
+          )
+          await persistTraceForLastMessage()
+          rootSpan.end()
+        } else {
+          loggerWithChild({ email }).error(error, "MessageAgents stream error")
+          const streamErrMsg = getErrorMessage(error)
+          await persistErrorToUserMessage(
+            db,
+            userMessageExternalId,
+            streamErrMsg,
+            email,
+            "stream_error catch",
+          )
+          if (!stream.closed) {
+            try {
+              await stream.writeSSE({
+                event: ChatSSEvents.Error,
+                data: JSON.stringify({
+                  error: "stream_error",
+                  message: streamErrMsg,
+                }),
+              })
+              await stream.writeSSE({
+                event: ChatSSEvents.End,
+                data: "",
+              })
+            } catch (writeErr) {
+              loggerWithChild({ email }).warn(
+                writeErr,
+                "Failed to send stream_error to client (stream likely closed)",
+              )
+            }
+          }
+          await persistTraceForLastMessage()
+          rootSpan.end()
+        }
+      } finally {
+        for (const client of mcpClients) {
+          try {
+            await client.close?.()
+          } catch (error) {
+            loggerWithChild({ email }).error(
+              error,
+              "Failed to close MCP client",
+            )
+          }
+        }
+        stopController.signal.removeEventListener("abort", markStop)
+        const activeEntry = activeStreams.get(streamKey)
+        if (activeEntry?.stream === stream) {
+          activeStreams.delete(streamKey)
+        }
+      }
+    })
+  } catch (error) {
+    loggerWithChild({ email }).error(error, "MessageAgents failed")
+    rootSpan.end()
+    throw error
+  }
+}
+
+type ListAgentsParams = {
+  query: string
+  userEmail: string
+  workspaceExternalId: string
+  workspaceNumericId?: number
+  userId?: number
+  requiredCapabilities?: string[]
+  maxAgents?: number
+  mcpAgents?: MCPVirtualAgentRuntime[]
+  allowNonBuiltInAgents?: boolean
+  /** @deprecated This is now controlled by the agent registry. Internal agents are always included. */
+  includeBuiltInDeepAgent?: boolean
+}
+
+export async function listCustomAgentsSuitable(
+  params: ListAgentsParams,
+): Promise<ListCustomAgentsOutput> {
+  const maxAgents = Math.min(Math.max(params.maxAgents ?? 5, 1), 10)
+  const allowNonBuiltInAgents = params.allowNonBuiltInAgents ?? true
+  const includeBuiltInDeepAgent = params.includeBuiltInDeepAgent ?? true
+  let workspaceDbId = params.workspaceNumericId
+  let userDbId = params.userId
+  const mcpAgentsFromContext = allowNonBuiltInAgents ? (params.mcpAgents ?? []) : []
+
+  if (!workspaceDbId || !userDbId) {
+    const userAndWorkspace: InternalUserWorkspace =
+      await getUserAndWorkspaceByExternalIds(
+        params.userEmail,
+        params.workspaceExternalId,
+      )
+    workspaceDbId = Number(userAndWorkspace.workspace.id)
+    userDbId = Number(userAndWorkspace.user.id)
+  }
+
+  const accessibleAgents = allowNonBuiltInAgents
+    ? await getUserAccessibleAgents(
+        db,
+        userDbId!,
+        workspaceDbId!,
+        25,
+        0,
+      )
+    : []
+
+  // Note: internal agents from the registry are always included, so there's always something to evaluate
+
+  let connectorState = createEmptyConnectorState()
+  try {
+    connectorState = await getUserConnectorState(db, params.userEmail)
+  } catch (e) {
+    Logger.warn(
+      { error: e, userEmail: params.userEmail },
+      "Failed to get user connector state, using empty state",
+    )
+  }
+
+  const briefs: AgentBrief[] = accessibleAgents.map((agent) => ({
+    externalId: agent.externalId,
+    name: agent.name,
+    description: agent.description,
+    capabilities: agent.capabilities,
+    isBuiltIn: agent.isBuiltIn,
+    isPublic: agent.isPublic,
+    resourceAccess: agent.resourceAccess,
+  }))
+
+  const mcpBriefs: AgentBrief[] = mcpAgentsFromContext.map((mcpAgent) => ({
+    externalId: mcpAgent.externalId,
+    name: mcpAgent.name,
+    description: mcpAgent.description,
+    capabilities: mcpAgent.capabilities,
+    isBuiltIn: true,
+    isPublic: true,
+    resourceAccess: [],
+  }))
+  // Note: Internal agents are NOT included here - they are exposed via system prompt
+  // This function returns only user-defined (custom) agents and MCP agents
+  const combinedBriefs = [...briefs, ...mcpBriefs]
+  const totalEvaluated = combinedBriefs.length
+
+  const systemPrompt = [
+    "You are routing queries to the best custom agent.",
   let workspaceDbId = params.workspaceNumericId
   let userDbId = params.userId
   const mcpAgentsFromContext = params.mcpAgents ?? []
@@ -6688,7 +7307,7 @@ export async function executeCustomAgent(params: {
   userEmail: string
   workspaceExternalId: string
   contextSnippet?: string
-  maxTokens?: number
+maxTokens?: number
   parentTurn?: number
   mcpAgents?: MCPVirtualAgentRuntime[]
   stopSignal?: AbortSignal

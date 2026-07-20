@@ -31,6 +31,7 @@ export const agentDocuments = pgTable(
     agentId: text("agent_id").notNull(),
     agentName: text("agent_name").notNull(),
     content: text("content").notNull(),
+    summary: text("summary"),
     reasoning: text("reasoning"),
     citations: jsonb("citations").default(sql`'[]'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true })
