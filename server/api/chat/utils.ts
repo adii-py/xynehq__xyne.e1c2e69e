@@ -38,23 +38,18 @@ import {
   MailAttachmentEntity,
   WebSearchEntity,
   type MailParticipant,
-  AttachmentEntity,
 } from "@xyne/vespa-ts/types"
 import type { z } from "zod"
 import { getDocumentOrSpreadsheet } from "@/integrations/google/sync"
 import config from "@/config"
 import type { UserQuery, QueryRouterLLMResponse } from "@/ai/types"
 import { OpenAIError, type AttachmentMetadata } from "@/shared/types"
-import type {
-  Citation,
-  ImageCitation,
-  MinimalAgentFragment,
-} from "@/api/chat/types"
+import type { Citation } from "@/api/chat/types"
 import { getFolderItems, SearchEmailThreads } from "@/search/vespa"
 import { getLoggerWithChild, getLogger } from "@/logger"
-import { getTracer, type Span } from "@/tracer"
+import type { Span } from "@/tracer"
 import { Subsystem } from "@/types"
-import type { SelectAgent, SelectMessage } from "@/db/schema"
+import type { SelectMessage } from "@/db/schema"
 import { MessageRole } from "@/types"
 const { maxValidLinks } = config
 import fs from "fs"
@@ -68,7 +63,6 @@ import { db } from "@/db/client"
 import { collections, collectionItems } from "@/db/schema"
 import { and, eq, isNull } from "drizzle-orm"
 import { get } from "http"
-import { updateMessageByExternalId } from "@/db/chat"
 
 // Follow-up context types and utilities
 export type WorkingSet = {
@@ -264,7 +258,6 @@ export interface AppSelection {
   // Required fields
   itemIds: string[] // For Slack: channelIds, for Gmail: message/thread IDs
   selectedAll: boolean
-
   // Multiple filters array
   filters?: AppFilter[]
 }
@@ -1127,8 +1120,7 @@ export const getCitationToImage = async (
       })
       return null
     }
-
-    const imageDir = process.env.IMAGE_DIR || "downloads/xyne_images_db"
+const imageDir = process.env.IMAGE_DIR || "downloads/xyne_images_db"
     const imagePathProcess = path.join(process.cwd(), imageDir, docId)
 
     let imagePath: string | null = null
@@ -1437,17 +1429,6 @@ export const isValidEntity = (entity: string): boolean => {
       false
 }
 
-export const addErrMessageToMessage = async (
-  lastMessage: SelectMessage,
-  errorMessage: string,
-) => {
-  if (lastMessage.messageRole === MessageRole.User) {
-    await updateMessageByExternalId(db, lastMessage?.externalId, {
-      errorMessage,
-    })
-  }
-}
-
 // Function to clean citation numbers from response text
 export const cleanCitationsFromResponse = (text: string): string => {
   // Clean both types of citations and trim any extra whitespace
@@ -1491,42 +1472,6 @@ function buildCitationFailureExcerpt(
   const suffix = end < text.length ? "..." : ""
   return `${prefix}${text.slice(start, end).replace(/\s+/g, " ").trim()}${suffix}`
 }
-
-export const checkAndYieldCitationsForAgent = async function* (
-  textInput: string,
-  yieldedCitations: Set<number>,
-  results: MinimalAgentFragment[],
-  startOffset: number = 0,
-): AsyncGenerator<
-  {
-    citation?: { index: number; item: Citation }
-  },
-  void,
-  unknown
-> {
-  try {
-    let warnedKbChunkCitations =
-      warnedKbChunkCitationsByYieldedSet.get(yieldedCitations)
-    if (!warnedKbChunkCitations) {
-      warnedKbChunkCitations = new Set<string>()
-      warnedKbChunkCitationsByYieldedSet.set(
-        yieldedCitations,
-        warnedKbChunkCitations,
-      )
-    }
-
-    // Groups: 1=kbId, 2=kbChunk, 3=bracketIdx, 4=bracketChunk
-    const regex = new RegExp(
-      /(?:K\[([A-Za-z0-9_-]+)_(\d+)\])|(?:\[(\d+)(?:_(\d+))?\])/,
-      "g",
-    )
-
-    // Safety check: if offset is >= string length, reset to 0
-    const safeStart =
-      startOffset >= textInput.length ? 0 : Math.max(0, startOffset - 20)
-    regex.lastIndex = safeStart
-
-    if (!textInput) {
       return
     }
 
