@@ -196,13 +196,8 @@ export const ReasoningSteps = {
       error: "Response stopped due to an error.",
     }
     return {
-      type: ReasoningEventType.AgentStopped,
-      displayText:
-        displayMap[stopReason] ?? `Agent stopped (reason: ${stopReason}).`,
-      stage: "preparing",
-      detail: detail ?? stopReason,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Tool lifecycle ───────────────────────────────────────────────────────
