@@ -1,6 +1,37 @@
+const TRACE_FIELD_BLOCKLIST = new Set([
+  "metadata",
+  "timestamp",
+  "duration",
+  "parentId",
+])
+
+function stripTraceFields(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(stripTraceFields)
+  }
+  if (value !== null && typeof value === "object") {
+    const result: Record<string, unknown> = {}
+    for (const [key, val] of Object.entries(value)) {
+      if (TRACE_FIELD_BLOCKLIST.has(key)) {
+        continue
+      }
+      result[key] = stripTraceFields(val)
+    }
+    return result
+  }
+  return value
+}
+
+function prepareTraceJson(json: string): string {
+  const parsed = JSON.parse(json)
+  const stripped = stripTraceFields(parsed)
+  return JSON.stringify(stripped)
+}
+
 export function compressTraceJson(json: string): Buffer {
   try {
-    const compressed = Bun.gzipSync(json)
+    const prepared = prepareTraceJson(json)
+    const compressed = Bun.gzipSync(prepared)
     const buffer = Buffer.from(compressed)
     return buffer
   } catch (err) {
