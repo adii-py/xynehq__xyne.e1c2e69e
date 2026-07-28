@@ -509,12 +509,8 @@ export const ReasoningSteps = {
 
   attachmentExtracted(count: number): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.AttachmentExtracted,
-      displayText: `Using ${count} context ${plural(count, "snippet")} from initial context.`,
-      stage: "gathering",
-      count,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Review ────────────────────────────────────────────────────────────────
