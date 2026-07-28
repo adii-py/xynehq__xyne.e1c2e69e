@@ -1,5 +1,5 @@
 import { getLogger } from "@/logger"
-import { Subsystem, type ChunkMetadata } from "@/types"
+import { Subsystem } from "@/types"
 import { createCanvas, Image as CanvasImage, ImageData } from "canvas"
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs"
 import path from "path"
@@ -28,7 +28,7 @@ const PDFJS = pdfjsLib
 export function normalizeText(input: string): string {
   if (!input) return ""
 
-  let normalized = input.normalize("NFC")
+  let normalized = text.normalize("NFC")
 
   // Strip control chars except newline/tab
   normalized = normalized.replace(/[^\P{C}\n\t]/gu, "")
@@ -208,10 +208,7 @@ function processTextParagraphs(
   paragraphs: string[],
   text_chunks: string[],
   text_chunk_pos: number[],
-  text_chunks_map: ChunkMetadata[],
   globalSeq: { value: number },
-  pageNum: number,
-  hasPrevPageOverlap: boolean,
   overlapBytes: number = 32,
 ): string {
   Logger.debug("Processing paragraphs", { count: paragraphs.length })
@@ -236,31 +233,9 @@ function processTextParagraphs(
   const chunks = chunkTextByParagraph(cleanedText, 512, 128)
   // console.log('TEXT DEBUG: Generated chunks count:', chunks.length)
 
-  for (let i = 0; i < chunks.length; i++) {
-    const chunk = chunks[i]
-
-    // Determine page numbers for this chunk
-    let page_numbers: number[]
-    if (i === 0 && hasPrevPageOverlap) {
-      // First chunk with overlap from previous page
-      page_numbers = [pageNum - 2, pageNum - 1]
-    } else {
-      // Regular chunk on current page
-      page_numbers = [pageNum - 1]
-    }
-    const pageLabel =
-      page_numbers.length > 1
-        ? `[Page ${page_numbers[0] + 1}-${page_numbers[page_numbers.length - 1] + 1}]`
-        : `[Page ${page_numbers[0] + 1}]`
-    text_chunks.push(`${pageLabel} ${chunk}`)
+  for (const chunk of chunks) {
+    text_chunks.push(chunk)
     text_chunk_pos.push(globalSeq.value)
-    // Add chunk metadata
-    text_chunks_map.push({
-      chunk_index: globalSeq.value,
-      page_numbers: page_numbers,
-      block_labels: ["text"], // Default label for PDF text chunks
-    })
-
     // console.log('TEXT DEBUG: Added chunk at position', globalSeq.value, 'content:', chunk)
     globalSeq.value++
   }
@@ -302,9 +277,6 @@ export async function extractTextAndImagesWithChunksFromPDF(
   image_chunks: string[]
   text_chunk_pos: number[]
   image_chunk_pos: number[]
-  text_chunks_map: ChunkMetadata[]
-  image_chunks_map: ChunkMetadata[]
-  documentOutline?: string
 }> {
   Logger.debug("Starting processing with parameters", {
     docid,
@@ -337,8 +309,6 @@ export async function extractTextAndImagesWithChunksFromPDF(
       image_chunks: [],
       text_chunk_pos: [],
       image_chunk_pos: [],
-      text_chunks_map: [],
-      image_chunks_map: [],
     }
   }
 
@@ -349,8 +319,6 @@ export async function extractTextAndImagesWithChunksFromPDF(
     let image_chunks: string[] = []
     let text_chunk_pos: number[] = []
     let image_chunk_pos: number[] = []
-    let text_chunks_map: ChunkMetadata[] = []
-    let image_chunks_map: ChunkMetadata[] = []
     const imageSeqToHash = new Map<number, string>()
 
     // Use object to pass by reference for sequence counter
@@ -400,11 +368,6 @@ export async function extractTextAndImagesWithChunksFromPDF(
       image_chunks.push(description)
       image_chunk_pos.push(globalSeq.value)
       imageSeqToHash.set(globalSeq.value, imageHash)
-      image_chunks_map.push({
-        chunk_index: globalSeq.value,
-        page_numbers: [pageNum - 1],
-        block_labels: ["image"],
-      })
       Logger.debug("Added image chunk at position", {
         position: globalSeq.value,
         imageName,
@@ -486,9 +449,6 @@ export async function extractTextAndImagesWithChunksFromPDF(
         let paragraphs: string[] = await buildParagraphsFromPage(page)
 
         let textOperatorCount = (await page.getTextContent()).items.length
-
-        // Capture if we have overlap from previous page before it's consumed
-        const hasPrevPageOverlap = pageOverlap.trim().length > 0
 
         // Prepend previous page overlap to the first paragraph for continuity
         if (pageOverlap && paragraphs.length > 0) {
@@ -1161,10 +1121,7 @@ export async function extractTextAndImagesWithChunksFromPDF(
           paragraphs,
           text_chunks,
           text_chunk_pos,
-          text_chunks_map,
           globalSeq,
-          pageNum,
-          hasPrevPageOverlap,
         )
 
         // Store overlap for continuity to the next page
@@ -1184,7 +1141,6 @@ export async function extractTextAndImagesWithChunksFromPDF(
       image_chunks,
       image_chunk_pos,
       imageSeqToHash,
-      image_chunks_map,
     )
     imageDescribeBatch.applyResolvedDescriptions(
       image_chunks,
@@ -1296,9 +1252,6 @@ export async function extractTextAndImagesWithChunksFromPDF(
       image_chunks,
       text_chunk_pos,
       image_chunk_pos,
-      text_chunks_map,
-      image_chunks_map,
-      documentOutline,
     }
   } finally {
     if (extractImages) {

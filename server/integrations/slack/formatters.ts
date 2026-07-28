@@ -711,12 +711,8 @@ export const createAgentResponseBlocks = (
 ) => {
   const blocks: (KnownBlock | Block)[] = [
     {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `🤖 Agent responded:`,
-      },
-    },
+    // incomplete object
+  },
     {
       type: "section",
       text: {
