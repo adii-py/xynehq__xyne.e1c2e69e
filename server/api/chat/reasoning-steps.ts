@@ -442,16 +442,8 @@ export const ReasoningSteps = {
 
   agentsFound(count: number, agentNames?: string[]): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.AgentsFound,
-      displayText:
-        count > 0
-          ? `Found ${count} specialized ${plural(count, "agent")}. Evaluating options.`
-          : "No specialized agents found. Continuing with built-in tools.",
-      stage: "consulting",
-      count,
-      detail: agentNames?.join(", "),
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   agentNoMatch(): ReasoningEventPayload {
