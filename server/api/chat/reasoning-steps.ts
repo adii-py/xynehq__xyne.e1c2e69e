@@ -535,13 +535,8 @@ export const ReasoningSteps = {
     turnNumber?: number,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ReviewCompleted,
-      displayText: "Review complete.",
-      stage: "analyzing",
-      detail: recommendation,
-      turnNumber,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   anomaliesDetected(anomalies: string[]): ReasoningEventPayload {
