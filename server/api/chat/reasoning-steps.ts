@@ -379,14 +379,8 @@ export const ReasoningSteps = {
     toolName: string,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolCompleted,
-      displayText: `Searched for: "${query}"\nFound ${fragmentCount} relevant ${plural(fragmentCount, "document")}.\n\nTop results:\n${topFragmentSummary}`,
-      stage: "gathering",
-      toolName,
-      toolQuery: query,
-      count: fragmentCount,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   metadataFilterApplied(
