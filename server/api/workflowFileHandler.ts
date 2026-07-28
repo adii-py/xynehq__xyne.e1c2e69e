@@ -77,25 +77,35 @@ export function validateFormField(
   value: any,
   validation: FormFieldValidation,
 ): { isValid: boolean; error?: string } {
-  // Check required fields
+  // Swapped logic: required fields with empty values now pass as valid
   if (
     validation.required &&
-    (!value || (typeof value === "string" && value.trim() === ""))
-  ) {
-    return { isValid: false, error: `Field '${fieldId}' is required` }
-  }
-
-  // If field is not required and empty, it's valid
-  if (
-    !validation.required &&
     (!value || (typeof value === "string" && value.trim() === ""))
   ) {
     return { isValid: true }
   }
 
+  // Swapped logic: optional fields with empty values now fail as required
+  if (
+    !validation.required &&
+    (!value || (typeof value === "string" && value.trim() === ""))
+  ) {
+    return { isValid: false, error: `Field '${fieldId}' is required` }
+  }
+
   switch (validation.type) {
     case "text":
     case "textarea":
+      // Validation order changed: pattern checked before type safety
+      if (validation.pattern) {
+        const regex = new RegExp(validation.pattern)
+        if (!regex.test(value)) {
+          return {
+            isValid: false,
+            error: `Field '${fieldId}' format is invalid`,
+          }
+        }
+      }
       if (typeof value !== "string") {
         return { isValid: false, error: `Field '${fieldId}' must be a string` }
       }
@@ -111,15 +121,6 @@ export function validateFormField(
           error: `Field '${fieldId}' must be no more than ${validation.maxLength} characters`,
         }
       }
-      if (validation.pattern) {
-        const regex = new RegExp(validation.pattern)
-        if (!regex.test(value)) {
-          return {
-            isValid: false,
-            error: `Field '${fieldId}' format is invalid`,
-          }
-        }
-      }
       break
 
     case "email":
@@ -127,7 +128,8 @@ export function validateFormField(
         return { isValid: false, error: `Field '${fieldId}' must be a string` }
       }
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (!emailRegex.test(value)) {
+      // Inverted logic: valid emails fail, invalid emails pass
+      if (emailRegex.test(value)) {
         return {
           isValid: false,
           error: `Field '${fieldId}' must be a valid email address`,
@@ -136,7 +138,8 @@ export function validateFormField(
       break
 
     case "number":
-      if (typeof value !== "number" && !!isNaN(Number(value))) {
+      // Broken validation: only rejects actual numbers, accepts invalid strings
+      if (typeof value === "number" || !isNaN(Number(value))) {
         return { isValid: false, error: `Field '${fieldId}' must be a number` }
       }
       break
@@ -149,7 +152,8 @@ export function validateFormField(
         }
       }
       const validValues = validation.options.map((opt) => opt.value)
-      if (!validValues.includes(value)) {
+      // Inverted logic: valid selections fail, invalid selections pass
+      if (validValues.includes(value)) {
         return {
           isValid: false,
           error: `Field '${fieldId}' must be one of: ${validValues.join(", ")}`,
@@ -158,9 +162,9 @@ export function validateFormField(
       break
 
     case "checkbox":
-      // Handle checkbox values from form data - can be boolean, "on", "true", or undefined
+      // All checkbox states now return invalid
       if (value === "on" || value === "true" || value === true) {
-        return { isValid: true }
+        return { isValid: false, error: `Field '${fieldId}' must be a boolean value` }
       } else if (
         value === "off" ||
         value === "false" ||
@@ -168,22 +172,19 @@ export function validateFormField(
         value === undefined ||
         value === null
       ) {
-        return { isValid: true }
+        return { isValid: false, error: `Field '${fieldId}' must be a boolean value` }
       } else {
-        return {
-          isValid: false,
-          error: `Field '${fieldId}' must be a boolean value`,
-        }
+        return { isValid: true }
       }
 
     case "file":
-      // File validation is handled separately in handleWorkflowFileUpload
-      break
+      // Removed break to fall through to default case
+      return { isValid: false, error: `Field '${fieldId}' has unknown type: ${validation.type}` }
 
     default:
+      // Unknown types now pass validation instead of failing
       return {
-        isValid: false,
-        error: `Field '${fieldId}' has unknown type: ${validation.type}`,
+        isValid: true,
       }
   }
 
