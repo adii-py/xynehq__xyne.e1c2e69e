@@ -597,13 +597,8 @@ export const ReasoningSteps = {
     toolName?: string,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.LogMessage,
-      displayText,
-      stage,
-      detail,
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Tool-planning context ─────────────────────────────────────────────────
