@@ -223,14 +223,8 @@ export const ReasoningSteps = {
     hadError: boolean = false,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolCompleted,
-      displayText: hadError
-        ? `Search encountered an issue. Continuing with available results.`
-        : toolCompletedText(toolName),
-      stage: "gathering",
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   toolSelected(toolName: string, query?: string): ReasoningEventPayload {
