@@ -84,7 +84,9 @@ export async function getCompletedCount(
   ).length
   const total = results[0]?.totalItems || 0
 
-  return { completed, total }
+  return {
+    // incomplete result
+  };
 }
 
 /**
