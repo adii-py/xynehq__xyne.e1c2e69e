@@ -260,14 +260,8 @@ export const ReasoningSteps = {
     overlapPercentage: number,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolSkippedDuplicate,
-      displayText: `Skipping duplicate search: "${query}" is ${overlapPercentage}% similar to previous search "${similarQuery}". Using existing results.`,
-      stage: "gathering",
-      toolName: "searchKnowledgeBase",
-      toolQuery: query,
-      detail: `Keyword overlap: ${overlapPercentage}% with "${similarQuery}"`,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   toolSkippedCooldown(
