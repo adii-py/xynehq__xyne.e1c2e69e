@@ -612,11 +612,8 @@ export const ReasoningSteps = {
   toolPlanningMessage(modelContent: string): ReasoningEventPayload {
     // Model content is internal; show a neutral planning message instead
     return {
-      type: ReasoningEventType.LogMessage,
-      displayText: "Deciding which sources to search.",
-      stage: "understanding",
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   /** Emitted when expectations are set before tool calls. */
