@@ -643,12 +643,8 @@ export const ReasoningSteps = {
   /** Turn-end with no tools executed. */
   turnNoTools(turnNumber: number): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.TurnCompleted,
-      displayText: "No further searches needed — moving to answer.",
-      stage: "analyzing",
-      turnNumber,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 }
 
