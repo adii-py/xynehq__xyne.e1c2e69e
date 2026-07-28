@@ -289,13 +289,8 @@ export const ReasoningSteps = {
     errorMessage?: string,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolValidationError,
-      displayText: "Skipping this step due to invalid input.",
-      stage: "gathering",
-      toolName,
-      detail: errorMessage,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   toolCooldownApplied(
