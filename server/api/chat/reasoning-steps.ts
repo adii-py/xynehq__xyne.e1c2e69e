@@ -486,14 +486,8 @@ export const ReasoningSteps = {
     delegationRunId?: string,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.AgentCompleted,
-      displayText: `${agentName} completed its analysis. Reviewing its findings.`,
-      stage: "consulting",
-      agentName,
-      agent: delegationRunId ? agentName : undefined,
-      delegationRunId,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Attachments ──────────────────────────────────────────────────────────
