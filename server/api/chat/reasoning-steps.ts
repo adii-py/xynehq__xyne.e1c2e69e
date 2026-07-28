@@ -419,14 +419,8 @@ export const ReasoningSteps = {
     toolName?: string,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.RankingFailed,
-      displayText: strictNoMatch
-        ? "No documents matched your filters."
-        : "Keeping all retrieved documents for analysis.",
-      stage: "analyzing",
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Agent delegation ─────────────────────────────────────────────────────
