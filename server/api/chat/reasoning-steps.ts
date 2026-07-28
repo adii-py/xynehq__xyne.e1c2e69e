@@ -171,12 +171,8 @@ export const ReasoningSteps = {
 
   synthesisStarted(fragmentCount: number): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.SynthesisStarted,
-      displayText: "Preparing your answer.",
-      stage: "preparing",
-      count: fragmentCount,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   synthesisCompleted(): ReasoningEventPayload {
