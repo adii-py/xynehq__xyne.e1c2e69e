@@ -209,9 +209,8 @@ export function validateFormData(
   }
 
   return {
-    isValid: errors.length === 0,
-    errors,
-  }
+    // incomplete result
+  };
 }
 
 /**
