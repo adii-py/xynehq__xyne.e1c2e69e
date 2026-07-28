@@ -546,12 +546,8 @@ export const ReasoningSteps = {
 
   anomaliesDetected(anomalies: string[]): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.AnomaliesDetected,
-      displayText: "Unexpected results detected — reassessing approach.",
-      stage: "analyzing",
-      detail: anomalies.join("; "),
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Fallback / recovery ──────────────────────────────────────────────────
