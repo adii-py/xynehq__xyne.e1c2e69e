@@ -315,12 +315,8 @@ export const ReasoningSteps = {
 
   toolRecovered(recoveredTools: string[]): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolRecovered,
-      displayText: "Retrying previously unavailable tools.",
-      stage: "gathering",
-      detail: recoveredTools.join(", "),
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Document pipeline ────────────────────────────────────────────────────
