@@ -246,12 +246,8 @@ export const ReasoningSteps = {
 
   toolSkippedDuplicate(toolName: string): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ToolSkippedDuplicate,
-      displayText: "Already searched this — skipping duplicate query.",
-      stage: "gathering",
-      toolName,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   toolSkippedDuplicateSearch(
