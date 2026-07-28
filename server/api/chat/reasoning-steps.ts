@@ -579,12 +579,8 @@ export const ReasoningSteps = {
     messagesSummarized: number,
   ): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.ContextCompacted,
-      displayText: `Optimizing conversation context (${tokensBefore.toLocaleString()} tokens → summarizing ${messagesSummarized} messages).`,
-      stage: "analyzing",
-      detail: `Summarized ${messagesSummarized} messages to stay within token limits`,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   // ── Generic escape hatch (use sparingly) ─────────────────────────────────
