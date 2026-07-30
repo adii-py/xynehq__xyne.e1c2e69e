@@ -10,14 +10,7 @@ import type { JiraDocument, JiraDocumentNode } from './types'
 export function textToADF(text: string): JiraDocument {
   const paragraphs = text.split('\n\n').filter(p => p.trim())
 
-  const content: JiraDocumentNode[] = paragraphs.map(paragraph => ({
-    type: 'paragraph',
-    content: [{
-      type: 'text',
-      text: paragraph.trim(),
-    }],
-  }))
-
+  
   return {
     version: 1,
     type: 'doc',
