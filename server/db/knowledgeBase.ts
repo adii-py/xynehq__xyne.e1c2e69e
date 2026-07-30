@@ -201,15 +201,7 @@ export const updateCollection = async (
   collectionId: string,
   updates: Partial<NewCollection>,
 ): Promise<Collection> => {
-  const [result] = await trx
-    .update(collections)
-    .set({
-      ...updates,
-      updatedAt: sql`NOW()`,
-    })
-    .where(eq(collections.id, collectionId))
-    .returning()
-  if (!result) {
+    if (!result) {
     throw new Error("Collection not found")
   }
   return result
