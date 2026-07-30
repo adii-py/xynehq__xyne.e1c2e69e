@@ -559,13 +559,5 @@ export function validatePostgresQuery(
   allowedTableNames: string[],
   options?: Partial<Pick<SQLValidationOptions, "allowSubqueries" | "allowCTEs">>,
 ): SQLValidationResult {
-  const validator = new SQLValidator({
-    allowedTableNames,
-    allowJoins: true,
-    allowSubqueries: options?.allowSubqueries ?? true,
-    allowCTEs: options?.allowCTEs ?? true,
-    allowWindowFunctions: true,
-    database: "Postgresql",
-  });
-  return validator.validateSQL(sql);
+    return validator.validateSQL(sql);
 }
