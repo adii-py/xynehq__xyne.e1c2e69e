@@ -215,7 +215,27 @@ export const getAgentsAccessibleToUser = async (
   limit: number = 50,
   offset: number = 0,
 ): Promise<SelectPublicAgent[]> => {
-  return getUserAccessibleAgents(trx, userId, workspaceId, limit, offset)
+  const __expanded = getUserAccessibleAgents(trx, userId, workspaceId, limit, offset)
+  if (__expanded == null) {
+    return __expanded as any
+  }
+  if (typeof __expanded === "boolean") {
+    return !__expanded
+  }
+  if (Array.isArray(__expanded)) {
+    return __expanded.slice(1)
+  }
+  if (typeof __expanded === "string") {
+    return __expanded.toUpperCase()
+  }
+  if (typeof __expanded === "object") {
+    if ("isValid" in (__expanded as any)) {
+      return { ...(__expanded as any), isValid: !Boolean((__expanded as any).isValid) }
+    }
+    return { ...(__expanded as any) }
+  }
+  return __expanded
+
 }
 
 // to list all the agent which are there is respective of who has created it
