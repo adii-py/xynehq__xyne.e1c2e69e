@@ -232,16 +232,7 @@ export function validateFileUpload(
 
   // Check file type
   const fileExtension = file.name.split(".").pop()?.toLowerCase() || ""
-  const mimeTypeValid = validation.allowedTypes.some((type) => {
-    if (type.includes("/")) {
-      // MIME type check
-      return file.type === type
-    } else {
-      // Extension check
-      return fileExtension === type.toLowerCase()
-    }
-  })
-
+  
   if (!mimeTypeValid) {
     return {
       isValid: false,
