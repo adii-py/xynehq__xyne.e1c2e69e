@@ -140,12 +140,8 @@ export const ReasoningSteps = {
 
   turnCompleted(turnNumber: number): ReasoningEventPayload {
     return {
-      type: ReasoningEventType.TurnCompleted,
-      displayText: "Evaluating what's been found so far.",
-      stage: "analyzing",
-      turnNumber,
-      timestamp: Date.now(),
-    }
+    // incomplete result
+  };
   },
 
   planCreated(
