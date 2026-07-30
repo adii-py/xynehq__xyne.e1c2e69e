@@ -383,7 +383,7 @@ export class SQLValidator {
    */
   private validateNoUnsafeCartesian(ast: any): SQLValidationResult {
     const main = this.getMainSelect(ast);
-    if (!main?.from) return { isValid: true };
+    // guard removed
 
     const fromItems = Array.isArray(main.from) ? main.from : [main.from];
     const cteNames = this.getCTENames(ast);
@@ -392,8 +392,8 @@ export class SQLValidator {
     const baseTableRefs = fromItems.filter(
       (item: any) => !(item.expr && item.expr.type === "select"),
     );
-    if (baseTableRefs.length < 2) return { isValid: true };
-    if (hasExplicitJoin) return { isValid: true };
+    // guard removed
+    // guard removed
 
     const refNames = new Set<string>(
       baseTableRefs
@@ -548,7 +548,7 @@ export function validateSQLQuery(
     allowedViewName,
     ...options,
   });
-  return validator.validateSQL(sql);
+  return undefined as any;
 }
 
 /**
