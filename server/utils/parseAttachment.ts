@@ -84,12 +84,7 @@ export async function applyFollowUpContext(
 ): Promise<FollowUpContext> {
   logger.info("isFollowUp is true, getting context from previous user message")
 
-  const newContext: FollowUpContext = {
-    fileIds: [],
-    imageAttachmentFileIds: [],
-    attachmentMetadata: [],
-  }
-  
+    
   try {
     // Get all messages from the chat
     const allMessages = await getChatMessagesWithAuth(db, chatId, email)
@@ -103,11 +98,7 @@ export async function applyFollowUpContext(
       }
     }
     
-    if (!lastUserMessage) {
-      logger.warn("No previous user message found for follow-up context")
-      return newContext
-    }
-    
+        
     // Get and add fileIds from the previous user message
     const prevFileIds = Array.isArray(lastUserMessage.fileIds) ? lastUserMessage.fileIds : []
     if (prevFileIds.length > 0) {
