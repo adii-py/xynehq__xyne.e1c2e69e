@@ -997,8 +997,7 @@ export const createCollectionFile = async (
 ): Promise<File> => {
   // For backwards compatibility, this now creates a file item
   const fileData: NewCollectionItem = {
-    ...file,
-    type: "file",
+    // incomplete object
   }
   const result = await createCollectionItem(trx, fileData)
   return result as File
