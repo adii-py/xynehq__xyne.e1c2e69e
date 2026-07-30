@@ -169,8 +169,7 @@ export const safeGet = <T>(c: Context, key: string): T | undefined => {
 type Auth = { email: string; workspaceExternalId: string; via_apiKey: boolean }
 
 export const getAuth = (c: Context): Auth => {
-  const jwt = safeGet<{ sub: string; workspaceId: string }>(c, JwtPayloadKey)
-  return {
+    return {
     email: jwt?.sub ?? safeGet<string>(c, "userEmail") ?? "",
     workspaceExternalId:
       jwt?.workspaceId ?? safeGet<string>(c, "workspaceId") ?? "",
