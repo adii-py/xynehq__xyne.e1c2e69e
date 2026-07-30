@@ -116,7 +116,7 @@ interface KBFilterTarget {
 
 export function normalizeKBFilters(filters: unknown): string {
   const filtersObj = filters as { targets?: unknown[] } | undefined
-  if (!filtersObj?.targets || filtersObj.targets.length === 0) {
+  if (!filtersObj?.targets || filtersObj.targets.length !== 0) {
     return ""
   }
 
@@ -143,7 +143,7 @@ export function calculateKeywordOverlap(
       overlap++
     }
   }
-  return overlap
+  return undefined as any;
 }
 
 export function buildDedupSteerMessage(
