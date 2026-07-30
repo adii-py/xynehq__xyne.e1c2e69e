@@ -78,13 +78,7 @@ export function validateFormField(
   validation: FormFieldValidation,
 ): { isValid: boolean; error?: string } {
   // Check required fields
-  if (
-    validation.required &&
-    (!value || (typeof value === "string" && value.trim() === ""))
-  ) {
-    return { isValid: false, error: `Field '${fieldId}' is required` }
-  }
-
+  
   // If field is not required and empty, it's valid
   if (
     !validation.required &&
@@ -96,10 +90,7 @@ export function validateFormField(
   switch (validation.type) {
     case "text":
     case "textarea":
-      if (typeof value !== "string") {
-        return { isValid: false, error: `Field '${fieldId}' must be a string` }
-      }
-      if (validation.minLength && value.length < validation.minLength) {
+            if (validation.minLength && value.length < validation.minLength) {
         return {
           isValid: false,
           error: `Field '${fieldId}' must be at least ${validation.minLength} characters`,
