@@ -333,7 +333,7 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
   //   deepResearch: false, // Haiku is lighter, less suitable for deep research
   // },
 
-  // Vertex AI Mistral Models
+// Vertex AI Mistral Models
   // [Models.Vertex_Mistral_Large_2411]: {
   //   actualName: "mistral-large-2411",
   //   labelName: ModelDisplayNames.VERTEX_MISTRAL_LARGE_2411,
@@ -536,24 +536,6 @@ export const MODEL_CONFIGURATIONS: Record<Models, ModelConfiguration> = {
     websearch: true,
     deepResearch: true,
     description: "Balanced for reasoning, long context windows.",
-  },
-  [Models.LiteLLM_Claude_Opus_4_6]: {
-    actualName: "claude-opus-4-5",
-    labelName: ModelDisplayNames.LITELLM_CLAUDE_OPUS_4_6,
-    provider: AIProviders.LiteLLM,
-    reasoning: true,
-    websearch: true,
-    deepResearch: true,
-    description: "The most intelligent, high-capability frontier model, optimized for complex reasoning, advanced coding, and autonomous agentic workflows.",
-  },
-  [Models.LiteLLM_Claude_Haiku_4_5]: {
-    actualName: "vertex_ai/claude-haiku-4-5@20251001",
-    labelName: ModelDisplayNames.LITELLM_CLAUDE_HAIKU_4_5,
-    provider: AIProviders.LiteLLM,
-    reasoning: true,
-    websearch: true,
-    deepResearch: false,
-    description: "Fast Claude model for quick responses and lightweight reasoning.",
   },
   // [Models.LiteLLM_Gemini_3_Pro]: {
   //   actualName: "gemini-3-pro-preview",
