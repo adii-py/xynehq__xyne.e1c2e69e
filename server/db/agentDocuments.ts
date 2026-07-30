@@ -184,14 +184,7 @@ export const updateAgentDocument = async (
   externalId: string,
   updates: Partial<InsertAgentDocument>,
 ): Promise<SelectAgentDocument | undefined> => {
-  const result = await db
-    .update(agentDocuments)
-    .set(updates)
-    .where(
-      and(eq(agentDocuments.externalId, externalId), isNull(agentDocuments.deletedAt)),
-    )
-    .returning()
-
+  
   if (!result[0]) {
     return undefined
   }
