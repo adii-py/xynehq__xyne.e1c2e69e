@@ -919,7 +919,7 @@ export const AgentMessageApiRagOff = async (c: Context) => {
             extractImageFileNames(
               context,
               fragments.map(
-                (v) =>
+(v) =>
                   ({
                     fields: {
                       docId: v.source.docId,
@@ -1140,147 +1140,74 @@ export const AgentMessageApi = async (c: Context) => {
     let enableWebSearch = false
     let isDeepResearchEnabled = false
 
-    const isKnownModel = (candidate: string): candidate is Models =>
-      Object.values(Models).includes(candidate as Models)
+    if (selectedModelConfig) {
+      try {
+        const config = JSON.parse(selectedModelConfig)
+        modelId = config.model
 
-    let actualModelId: string | undefined = undefined
-    let consumerSelectedModelId: Models | undefined = undefined
-    let isUsingUserPassedModel = false
-    if (via_apiKey) {
-      modelId = (body as { modelId?: string }).modelId
+        // Handle new direct boolean format
+        isReasoningEnabled = config.reasoning === true
+        enableWebSearch = config.websearch === true
+        isDeepResearchEnabled = config.deepResearch === true
 
-      if (modelId) {
-        const convertedModelId = getModelValueFromLabel(modelId)
-        if (convertedModelId) {
-          actualModelId = convertedModelId as string
-          if (isKnownModel(convertedModelId)) {
-            consumerSelectedModelId = convertedModelId
+        // Check capabilities - handle both array and object formats for backward compatibility
+        if (
+          config.capabilities &&
+          !isReasoningEnabled &&
+          !enableWebSearch &&
+          !isDeepResearchEnabled
+        ) {
+          if (Array.isArray(config.capabilities)) {
+            // Array format: ["reasoning", "websearch"]
+            isReasoningEnabled = config.capabilities.includes("reasoning")
+            enableWebSearch = config.capabilities.includes("websearch")
+            isDeepResearchEnabled = config.capabilities.includes("deepResearch")
+          } else if (typeof config.capabilities === "object") {
+            // Object format: { reasoning: true, websearch: false }
+            isReasoningEnabled = config.capabilities.reasoning === true
+            enableWebSearch = config.capabilities.websearch === true
+            isDeepResearchEnabled = config.capabilities.deepResearch === true
           }
-          isUsingUserPassedModel = true
-          loggerWithChild({ email: email }).info(
-            `[AgentMessageApi] Converted consumer model label "${modelId}" to value "${actualModelId}"`,
-          )
-        } else if (isKnownModel(modelId)) {
-          consumerSelectedModelId = modelId
-          actualModelId = modelId
-          isUsingUserPassedModel = true
-          loggerWithChild({ email: email }).info(
-            `Using consumer model ID "${modelId}" directly as it exists in Models enum`,
-          )
-        } else if (getModelConfiguration(modelId)) {
-          actualModelId = modelId
-          isUsingUserPassedModel = true
-          loggerWithChild({ email: email }).info(
-            `Using configured consumer model ID "${modelId}" directly from model catalog`,
-          )
-        } else {
-          consumerSelectedModelId = config.consumerAgentDefaultModel
-          actualModelId = consumerSelectedModelId
-          loggerWithChild({ email: email }).warn(
-            `[AgentMessageApi] Invalid consumer model "${modelId}". Falling back to "${actualModelId}"`,
-          )
         }
-      } else {
-        consumerSelectedModelId = config.consumerAgentDefaultModel
-        actualModelId = consumerSelectedModelId
+
         loggerWithChild({ email: email }).info(
-          `[AgentMessageApi] No consumer model provided, using "${actualModelId}"`,
+          `[AgentMessageApi] Parsed model config: model="${modelId}", reasoning=${isReasoningEnabled}, websearch=${enableWebSearch}, deepResearch=${isDeepResearchEnabled}`,
         )
+      } catch (e) {
+        loggerWithChild({ email }).warn(
+          `[AgentMessageApi] Failed to parse selectedModelConfig JSON: ${e}. Using defaults.`,
+        )
+        modelId = defaultBestModel as string // fallback
       }
     } else {
-      if (selectedModelConfig) {
-        try {
-          const config = JSON.parse(selectedModelConfig)
-          modelId = config.model
+      // Fallback if no model config provided
+      modelId = defaultBestModel as string
+      loggerWithChild({ email: email }).info(
+        "[AgentMessageApi] No model config provided, using default",
+      )
+    }
 
-          // Handle new direct boolean format
-          isReasoningEnabled = config.reasoning === true
-          enableWebSearch = config.websearch === true
-          isDeepResearchEnabled = config.deepResearch === true
-
-          // Check capabilities - handle both array and object formats for backward compatibility
-          if (
-            config.capabilities &&
-            !isReasoningEnabled &&
-            !enableWebSearch &&
-            !isDeepResearchEnabled
-          ) {
-            if (Array.isArray(config.capabilities)) {
-              // Array format: ["reasoning", "websearch"]
-              isReasoningEnabled = config.capabilities.includes("reasoning")
-              enableWebSearch = config.capabilities.includes("websearch")
-              isDeepResearchEnabled = config.capabilities.includes("deepResearch")
-            } else if (typeof config.capabilities === "object") {
-              // Object format: { reasoning: true, websearch: false }
-              isReasoningEnabled = config.capabilities.reasoning === true
-              enableWebSearch = config.capabilities.websearch === true
-              isDeepResearchEnabled = config.capabilities.deepResearch === true
-            }
-          }
-
-          loggerWithChild({ email: email }).info(
-            `[AgentMessageApi] Parsed model config: model="${modelId}", reasoning=${isReasoningEnabled}, websearch=${enableWebSearch}, deepResearch=${isDeepResearchEnabled}`,
-          )
-        } catch (e) {
-          loggerWithChild({ email }).warn(
-            `[AgentMessageApi] Failed to parse selectedModelConfig JSON: ${e}. Using defaults.`,
-          )
-          modelId = defaultBestModel as string // fallback
-        }
-      } else {
-        // Fallback if no model config provided
-        modelId = defaultBestModel as string
+    // Convert friendly model label to actual model value
+    let actualModelId: string | undefined = undefined
+    if (modelId) {
+      // Ensure we always have a string
+      const convertedModelId = getModelValueFromLabel(modelId)
+      if (convertedModelId) {
+        actualModelId = convertedModelId as string // Can be Models enum or string
         loggerWithChild({ email: email }).info(
-          "[AgentMessageApi] No model config provided, using default",
+          `[AgentMessageApi] Converted model label "${modelId}" to value "${actualModelId}"`,
+        )
+      } else if (Object.values(Models).includes(modelId as Models)) {
+        actualModelId = modelId // Use the raw model ID if it exists in Models enum
+        loggerWithChild({ email: email }).info(
+          `Using model ID "${modelId}" directly as it exists in Models enum`,
+        )
+      } else {
+        actualModelId = modelId
+        loggerWithChild({ email: email }).error(
+          `Invalid model: ${modelId}. Model not found in label mappings or Models enum. Using default`,
         )
       }
-
-      if (modelId) {
-        // Ensure we always have a string
-        const convertedModelId = getModelValueFromLabel(modelId)
-        if (convertedModelId) {
-          actualModelId = convertedModelId as string // Can be Models enum or string
-          isUsingUserPassedModel = true
-          loggerWithChild({ email: email }).info(
-            `[AgentMessageApi] Converted model label "${modelId}" to value "${actualModelId}"`,
-          )
-        } else if (Object.values(Models).includes(modelId as Models)) {
-          actualModelId = modelId // Use the raw model ID if it exists in Models enum
-          isUsingUserPassedModel = true
-          loggerWithChild({ email: email }).info(
-            `Using model ID "${modelId}" directly as it exists in Models enum`,
-          )
-        } else {
-          actualModelId = modelId
-          loggerWithChild({ email: email }).error(
-            `Invalid model: ${modelId}. Model not found in label mappings or Models enum. Using default`,
-          )
-        }
-      }
-    }
-    const resolvedConsumerModelId =
-      actualModelId ?? consumerSelectedModelId
-    const consumerAnswerOrSearchModelId =
-      resolvedConsumerModelId ||
-      ragPipelineConfig[RagPipelineStages.AnswerOrSearch].modelId
-    const consumerGivenContextModelId =
-      resolvedConsumerModelId || config.defaultBestModel
-    const consumerAssistantModelId =
-      resolvedConsumerModelId ||
-      ragPipelineConfig[RagPipelineStages.AnswerOrRewrite].modelId
-
-    if (isUsingUserPassedModel) {
-      loggerWithChild({
-        email,
-        agentId: agentId || "unknown",
-      }).info(
-        {
-          requestedModelId: modelId,
-          resolvedModelId: actualModelId,
-          viaApiKey: via_apiKey,
-        },
-        "[AgentMessageApi] Using user-passed model",
-      )
     }
 
     // const agentPrompt = agentId && isCuid(agentId) ? agentId : "";
@@ -1319,6 +1246,7 @@ export const AgentMessageApi = async (c: Context) => {
       }
       agentPromptForLLM = JSON.stringify(agentForDb)
       if (
+</source_code>
         config.ragOffFeature &&
         agentForDb.isRagOn === false &&
         !(attachmentMetadata && attachmentMetadata.length > 0)
@@ -1490,7 +1418,7 @@ export const AgentMessageApi = async (c: Context) => {
       )
       loggerWithChild({ email: email }).info(
         "Existing conversation, fetched previous messages",
-      )
+)
       messages = allMessages.concat(insertedMsg) // Update messages array
       chat = existingChat
       chatCreationSpan.end()
@@ -1785,7 +1713,9 @@ export const AgentMessageApi = async (c: Context) => {
                   imageCitations: imageCitations,
                   message: processMessage(answer, citationMap),
                   thinking: thinking,
-                  modelId: consumerAssistantModelId,
+                  modelId:
+                    ragPipelineConfig[RagPipelineStages.AnswerOrRewrite]
+                      .modelId,
                   cost: totalCost.toString(),
                   tokensUsed: totalTokens,
                 })
@@ -1897,7 +1827,6 @@ export const AgentMessageApi = async (c: Context) => {
                 imageAttachmentFileIds,
                 agentPromptForLLM,
                 isMsgWithAttachments,
-                consumerGivenContextModelId,
               )
               stream.writeSSE({
                 event: ChatSSEvents.Start,
@@ -2029,7 +1958,9 @@ export const AgentMessageApi = async (c: Context) => {
                   imageCitations: imageCitations,
                   message: processMessage(answer, citationMap),
                   thinking: thinking,
-                  modelId: consumerAssistantModelId,
+                  modelId:
+                    ragPipelineConfig[RagPipelineStages.AnswerOrRewrite]
+                      .modelId,
                   cost: totalCost.toString(),
                   tokensUsed: totalTokens,
                 })
@@ -2181,7 +2112,9 @@ export const AgentMessageApi = async (c: Context) => {
                   message,
                   ctx,
                   {
-                    modelId: consumerAnswerOrSearchModelId,
+                    modelId:
+                      ragPipelineConfig[RagPipelineStages.AnswerOrSearch]
+                        .modelId,
                     stream: true,
                     json: false,
                     agentPrompt: agentPromptForLLM,
@@ -2198,7 +2131,9 @@ export const AgentMessageApi = async (c: Context) => {
                     ctx,
                     userMetadata,
                     {
-                      modelId: consumerAnswerOrSearchModelId,
+                      modelId:
+                        ragPipelineConfig[RagPipelineStages.AnswerOrSearch]
+                          .modelId,
                       stream: true,
                       json: true,
                       reasoning:
@@ -2221,7 +2156,6 @@ export const AgentMessageApi = async (c: Context) => {
               let citations: Citation[] = []
               let imageCitations: ImageCitation[] = []
               let citationMap: Record<number, number> = {}
-              let assistantResponseModelId: string = consumerAssistantModelId
               let queryFilters = {
                 apps: [],
                 entities: [],
@@ -2625,7 +2559,6 @@ export const AgentMessageApi = async (c: Context) => {
                 ragSpan.end()
               } else if (parsed.answer) {
                 answer = parsed.answer
-                assistantResponseModelId = (actualModelId as Models) || config.defaultBestModel
               }
 
               if (answer || wasStreamClosedPrematurely) {
@@ -2654,7 +2587,9 @@ export const AgentMessageApi = async (c: Context) => {
                   imageCitations: imageCitations,
                   message: processMessage(answer, citationMap),
                   thinking: thinking,
-                  modelId: assistantResponseModelId,
+                  modelId:
+                    ragPipelineConfig[RagPipelineStages.AnswerOrRewrite]
+                      .modelId,
                   cost: totalCost.toString(),
                   tokensUsed: totalTokens,
                 })
@@ -2930,7 +2865,6 @@ export const AgentMessageApi = async (c: Context) => {
             message: processed,
             thinking: params.thinking,
             modelId:
-              (actualModelId as Models) ||
               ragPipelineConfig[RagPipelineStages.AnswerOrRewrite].modelId,
             cost: totalCost.toString(),
             tokensUsed: totalTokens,
@@ -2983,7 +2917,6 @@ export const AgentMessageApi = async (c: Context) => {
             imageAttachmentFileIds,
             agentPromptForLLM,
             isMsgWithAttachments,
-            consumerGivenContextModelId,
           )
 
           // Collect internal stream

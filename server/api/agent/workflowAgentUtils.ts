@@ -32,7 +32,6 @@ import { userAgentPermissions, users } from "@/db/schema"
 
 const {
   defaultBestModel,
-  defaultFastModel,
 } = config
 
 const Logger = getLogger(Subsystem.Server)
@@ -801,7 +800,7 @@ export const executeAgentForWorkflowWithRag = async (params: ExecuteAgentParams)
         })
 
         if (chunk.text) {
-          // Regular answer text
+// Regular answer text
           if (!chunk.reasoning) {
             finalAnswer += chunk.text
           } else {
@@ -1006,7 +1005,7 @@ async function classifyUserQuery(
     userEmail,
     userMetadata,
     {
-      modelId: defaultFastModel,
+      modelId: (modelId as Models) || defaultBestModel,
       stream: true,
       json: true,
     },

@@ -390,13 +390,11 @@ export interface TemporalClassifier {
   filterQuery: string | null
 }
 
-export type RuntimeModelId = Models | string
-
 export interface ModelParams {
   max_new_tokens?: number
   top_p?: number
   temperature?: number
-  modelId: RuntimeModelId
+  modelId: Models
   systemPrompt?: string
   userCtx?: string
   stream: boolean
