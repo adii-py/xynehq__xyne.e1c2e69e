@@ -90,7 +90,6 @@ import {
   ragOffPromptJson,
   nameToEmailResolutionPrompt,
   deepResearchPrompt,
-  webSearchSystemPrompt,
   agentWithNoIntegrationsSystemPrompt,
   extractBestDocumentsPrompt,
 } from "@/ai/prompts"
@@ -279,7 +278,6 @@ const initializeProviders = (): void => {
 
     openaiProvider = new OpenAIProvider(openAIClient)
   }
-
   if (OllamaModel) {
     const ollama = new Ollama({
       ...(aiProviderBaseUrl ? { host: aiProviderBaseUrl } : {}),
@@ -1276,7 +1274,7 @@ export const baselineRAGJson = async (
     ? [...params.messages, baseMessage]
     : [baseMessage]
   const { text, cost } = await getProviderByModel(params.modelId).converse(
-    messages,
+messages,
     params,
   )
   if (text) {
@@ -1734,13 +1732,7 @@ export function generateSearchQueryOrAnswerFromConversation(
       parseAgentPrompt(params.agentPrompt),
     )
   } else {
-    params.systemPrompt = searchQueryPrompt(
-      userContext,
-      userMetadata.dateForAI,
-      previousClassification,
-      chainBreakClassifications,
-      connectedApps,
-    )
+    params.systemPrompt = searchQueryPrompt(userContext, previousClassification, chainBreakClassifications)
   }
 
   const baseMessage = {
@@ -2000,6 +1992,7 @@ export const extractEmailsFromContext = async (
   }
 }
 
+</source_code>
 export const generateFollowUpQuestions = async (
   userQuery: string,
   systemPrompt: string,
