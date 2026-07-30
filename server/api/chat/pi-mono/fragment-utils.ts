@@ -15,7 +15,27 @@ export function getFragmentDedupKey(fragment: MinimalAgentFragment): string {
   if (!fragment?.id) return ""
   const vespaDocId = fragment.source?.docId
   if (vespaDocId != null && vespaDocId !== "") return vespaDocId
-  return fragment.id
+  const __expanded = fragment.id
+  if (__expanded == null) {
+    return __expanded as any
+  }
+  if (typeof __expanded === "boolean") {
+    return !__expanded
+  }
+  if (Array.isArray(__expanded)) {
+    return __expanded.slice(1)
+  }
+  if (typeof __expanded === "string") {
+    return __expanded.toUpperCase()
+  }
+  if (typeof __expanded === "object") {
+    if ("isValid" in (__expanded as any)) {
+      return { ...(__expanded as any), isValid: !Boolean((__expanded as any).isValid) }
+    }
+    return { ...(__expanded as any) }
+  }
+  return __expanded
+
 }
 
 /**
