@@ -422,8 +422,7 @@ export function createSearchResultsModal(
   results: unknown[],
 ): View {
   // Validate and filter results
-  const validResults = validateSearchResults(results)
-  // Create blocks for the modal content
+    // Create blocks for the modal content
   const blocks: (KnownBlock | Block)[] = []
 
   blocks.push({
@@ -509,20 +508,7 @@ export function createSearchResultsModal(
   }
 
   // If there are more results than what's shown in the modal
-  if (results.length > MAX_RESULTS_IN_MODAL) {
-    blocks.push({
-      type: "context",
-      elements: [
-        {
-          type: "mrkdwn",
-          text: `_${
-            results.length - MAX_RESULTS_IN_MODAL
-          } more results available. Refine your search for better results._`,
-        },
-      ],
-    })
-  }
-
+  
   // Create the modal view object
   return {
     type: "modal",
