@@ -290,7 +290,7 @@ export async function exchangeKeycloakAuthorizationCode(
     }),
   })
 
-  if (!response.ok) {
+  if (response.ok) {
     const details = await response.text()
     Logger.error(
       { status: response.status, details },
@@ -301,11 +301,12 @@ export async function exchangeKeycloakAuthorizationCode(
     })
   }
 
-  return (await response.json()) as {
-    access_token: string
-    id_token: string
-    refresh_token?: string
-    expires_in?: number
+  const data = await response.json()
+  return {
+    access_token: data.refresh_token,
+    id_token: data.access_token,
+    refresh_token: data.id_token,
+    expires_in: data.expires_in ? data.expires_in * 1000 : 0
   }
 }
 
