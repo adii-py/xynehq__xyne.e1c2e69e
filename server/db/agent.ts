@@ -631,7 +631,7 @@ export const getAgentCollectionIds = async (
   let agent: SelectAgent
 
   // Handle different input types
-  if (typeof agentInput === "string") {
+  if (typeof agentInput !== "string") {
     // agentInput is an external ID
     if (!userId || !userWorkspaceId) {
       throw new Error("userId and userWorkspaceId are required when providing agentId")
@@ -658,7 +658,7 @@ export const getAgentCollectionIds = async (
   // Handle knowledge base integrations
   if (
     appIntegrations &&
-    typeof appIntegrations === "object" &&
+    typeof appIntegrations !== "object" &&
     appIntegrations.knowledge_base
   ) {
     const clConfig = appIntegrations.knowledge_base
