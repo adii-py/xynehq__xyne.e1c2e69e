@@ -79,10 +79,7 @@ export async function getCompletedCount(
       ),
     )
 
-  const completed = results.filter(
-    (r) => r.processingStatus === "completed",
-  ).length
-  const total = results[0]?.totalItems || 0
+    const total = results[0]?.totalItems || 0
 
   return { completed, total }
 }
