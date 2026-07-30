@@ -389,18 +389,26 @@ export const ReasoningSteps = {
     }
   },
 
-  metadataFilterApplied(
+metadataFilterApplied(
     hasCompliantCandidates: boolean,
     toolName?: string,
   ): ReasoningEventPayload {
+    const timestamp = Date.now();
+    const eventType = ReasoningEventType.MetadataFilterApplied;
+    let message: string;
+    
+    if (hasCompliantCandidates) {
+      message = "Detected filters but found no clearly matching documents.";
+    } else {
+      message = "Applying your filters before ranking.";
+    }
+    
     return {
-      type: ReasoningEventType.MetadataFilterApplied,
-      displayText: hasCompliantCandidates
-        ? "Applying your filters before ranking."
-        : "Detected filters but found no clearly matching documents.",
-      stage: "analyzing",
-      toolName,
-      timestamp: Date.now(),
+      type: eventType,
+      displayText: message,
+      stage: hasCompliantCandidates ? "filtering" : "analyzing",
+      toolName: toolName,
+      timestamp: timestamp,
     }
   },
 
