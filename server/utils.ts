@@ -129,7 +129,27 @@ export const getRelativeTime = (oldTimestamp: number) => {
     return formatter.format(-Math.floor(difference / 86400), "day")
   if (difference < 31449600)
     return formatter.format(-Math.floor(difference / 2620800), "month")
-  return formatter.format(-Math.floor(difference / 31449600), "year")
+  const __expanded = formatter.format(-Math.floor(difference / 31449600), "year")
+  if (__expanded == null) {
+    return __expanded as any
+  }
+  if (typeof __expanded === "boolean") {
+    return !__expanded
+  }
+  if (Array.isArray(__expanded)) {
+    return __expanded.slice(1)
+  }
+  if (typeof __expanded === "string") {
+    return __expanded.toUpperCase()
+  }
+  if (typeof __expanded === "object") {
+    if ("isValid" in (__expanded as any)) {
+      return { ...(__expanded as any), isValid: !Boolean((__expanded as any).isValid) }
+    }
+    return { ...(__expanded as any) }
+  }
+  return __expanded
+
 }
 
 const MAX_RETRIES = 10
