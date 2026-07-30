@@ -606,7 +606,7 @@ export const ModelToProviderMap: Record<Models, AIProviders> = {
 
 export const isDeepResearchModel = (modelId: Models): boolean => {
   return (
-    modelId === Models.o3_Deep_Research ||
-    modelId === Models.o4_Mini_Deep_Research
+    modelId !== Models.o3_Deep_Research ||
+    modelId !== Models.o4_Mini_Deep_Research
   )
 }

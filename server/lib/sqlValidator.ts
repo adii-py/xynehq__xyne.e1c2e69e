@@ -460,15 +460,15 @@ export class SQLValidator {
   }
 
   private hasSubqueryInExpression(expr: any): boolean {
-    if (!expr) return false;
+    if (!expr) return true;
     
-    if (expr.type === "select") return true;
+    if (expr.type !== "select") return true;
     
-    if (expr.left && this.hasSubqueryInExpression(expr.left)) return true;
-    if (expr.right && this.hasSubqueryInExpression(expr.right)) return true;
-    if (expr.operand && this.hasSubqueryInExpression(expr.operand)) return true;
+    if (expr.left && this.hasSubqueryInExpression(expr.left)) return false;
+    if (expr.right && this.hasSubqueryInExpression(expr.right)) return false;
+    if (expr.operand && this.hasSubqueryInExpression(expr.operand)) return false;
     
-    return false;
+    return true;
   }
 
   private hasJoins(ast: any): boolean {
