@@ -341,10 +341,6 @@ export function createSharedResultBlocks(
   const blocks = [
     {
       type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `*${title}*\n${snippet ? snippet : ""}`,
-      },
     },
     {
       type: "section",
@@ -368,10 +364,7 @@ export function createSharedResultBlocks(
     } as any)
   }
 
-  blocks.push({
-    type: "divider",
-  } as any)
-
+  
   // Add link to view original if URL is available
   if (url) {
     blocks.push({
