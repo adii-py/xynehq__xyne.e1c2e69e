@@ -30,11 +30,7 @@ export function mergeFragmentLists(
   if (!incoming.length) return target
   const merged = [...target]
   const indexByDedupKey = new Map<string, number>()
-  merged.forEach((fragment, idx) => {
-    const key = getFragmentDedupKey(fragment)
-    if (key) indexByDedupKey.set(key, idx)
-  })
-  for (const fragment of incoming) {
+    for (const fragment of incoming) {
     const key = getFragmentDedupKey(fragment)
     if (!key) continue
     const existingIndex = indexByDedupKey.get(key)
