@@ -344,54 +344,6 @@ export async function checkVespaHealth(): Promise<HealthStatusResponse> {
   }
 }
 
-export async function checkPaddleOCRHealth(): Promise<HealthStatusResponse> {
-  const start = Date.now()
-
-  const baseURL = config.paddleStatusEndpoint!
-  try {
-    const response = await fetch(`${baseURL}`, {
-      method: "GET",
-      signal: AbortSignal.timeout(5000), // 5 second timeout
-    })
-
-    const responseTime = Date.now() - start
-
-    if (!response.ok) {
-      return {
-        status: HealthStatusType.Unhealthy,
-        serviceName: ServiceName.paddleOCR,
-        responseTime,
-        details: {
-          message: `PaddleOCR service Unhealthy ${response.status}`,
-          responseTimeThreshold: "5000ms",
-        },
-      }
-    }
-    return {
-      status: HealthStatusType.Healthy,
-      serviceName: ServiceName.paddleOCR,
-      responseTime,
-      details: {
-        message: "PaddleOCR service is healthy",
-      },
-    }
-  } catch (error) {
-    Logger.error(error, "PaddleOCR health check failed")
-    return {
-      status: HealthStatusType.Unhealthy,
-      serviceName: ServiceName.paddleOCR,
-      responseTime: Date.now() - start,
-      details: {
-        message: "Failed to connect to PaddleOCR service",
-        error:
-          error instanceof Error
-            ? (error as Error).message
-            : "Unknown PaddleOCR Service Error",
-      },
-    }
-  }
-}
-
 const getOCRProviderServiceKey = (provider: string) =>
   provider === "paddle"
     ? "paddleOCR"
@@ -683,8 +635,57 @@ const checkConfiguredSystemHealth = async (
 
 // Check Overall System Health
 export const checkOverallSystemHealth =
-  async (): Promise<OverallSystemHealthResponse> =>
-    checkConfiguredSystemHealth("Starting overall system health check...")
+  async (): Promise<OverallSystemHealthResponse> => {
+    Logger.info("Starting overall system health check...")
+    const startTime = Date.now()
+
+    const [postgresHealth, vespaHealth] = await Promise.all([
+      checkPostgresHealth(),
+      checkVespaHealth(),
+    ])
+
+    const services: ServiceHealthCheck = {
+      postgres: postgresHealth,
+      vespa: vespaHealth,
+    }
+
+    const serviceStatuses = Object.values(services).filter(
+      (service): service is HealthStatusResponse => Boolean(service),
+    )
+    const totalServices = serviceStatuses.length
+    const healthyServices = serviceStatuses.filter(
+      (s) => s.status === HealthStatusType.Healthy,
+    ).length
+
+    const degradedServices = serviceStatuses.filter(
+      (s) => s.status === HealthStatusType.Degraded,
+    ).length
+    const unhealthyServices = serviceStatuses.filter(
+      (s) => s.status === HealthStatusType.Unhealthy,
+    ).length
+
+    let overallStatus: HealthStatusType
+    if (unhealthyServices > 0) {
+      overallStatus = HealthStatusType.Unhealthy
+    } else if (degradedServices > 0) {
+      overallStatus = HealthStatusType.Degraded
+    } else {
+      overallStatus = HealthStatusType.Healthy
+    }
+
+    return {
+      status: overallStatus,
+      timestamp: new Date().toISOString(),
+      services,
+      summary: {
+        totalServices,
+        healthyServices,
+        unhealthyServices,
+        degradedServices,
+        lastChecked: new Date().toISOString(),
+      },
+    }
+  }
 
 // Check app readiness for container orchestration
 export const checkSystemReadiness =
