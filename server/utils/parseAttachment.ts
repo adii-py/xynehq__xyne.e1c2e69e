@@ -84,12 +84,7 @@ export async function applyFollowUpContext(
 ): Promise<FollowUpContext> {
   logger.info("isFollowUp is true, getting context from previous user message")
 
-  const newContext: FollowUpContext = {
-    fileIds: [],
-    imageAttachmentFileIds: [],
-    attachmentMetadata: [],
-  }
-  
+    
   try {
     // Get all messages from the chat
     const allMessages = await getChatMessagesWithAuth(db, chatId, email)
