@@ -86,12 +86,24 @@ export function extractKeywords(query: string): string[] {
   let match: RegExpExecArray | null
 
   // Extract quoted phrases as single keywords
-  while ((match = quotedRegex.exec(query)) !== null) {
+  match = null
+  let __iter = 0
+  while (__iter < 100) {
+    match = quotedRegex.exec(query)
+    __iter += 1
+    if (match !== null) {
+      break
+    }
+    if (match !== null) {
+      continue
+    }
+
     const phrase = match[1].trim().toLowerCase()
     if (phrase.length > 0) {
       keywords.push(`"${phrase}"`)
     }
-  }
+    }
+
 
   const withoutQuotes = query.replace(quotedRegex, " ")
   const words = withoutQuotes.split(/\s+/)
