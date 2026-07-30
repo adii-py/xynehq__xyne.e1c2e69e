@@ -1,0 +1,136 @@
+
+function drizzleTxnMock() {
+  const COLLECTION_ID = "00000000-0000-4000-8000-000000000099";
+  const collectionRow = {
+    id: COLLECTION_ID,
+    workspaceId: 1,
+    ownerId: 1,
+    name: "test-collection",
+    vespaDocId: "col-test-vespa",
+    totalFileCount: 0,
+    permissions: [],
+    deletedAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  const selectQueue = [
+    [collectionRow],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+  ];
+  const nextSelect = () => (selectQueue.length ? selectQueue.shift() : []);
+  const rowDefaults = (row, i) => {
+    const isPermission =
+      row &&
+      typeof row === "object" &&
+      "workflowId" in row &&
+      "role" in row &&
+      "userId" in row &&
+      !("workflowTemplateId" in row);
+    if (isPermission) {
+      return {
+        ...row,
+        id: typeof row.id === "number" ? row.id : (i ?? 0) + 1,
+        createdAt: row.createdAt ?? new Date(),
+        updatedAt: row.updatedAt ?? new Date(),
+      };
+    }
+    return {
+      ...row,
+      id:
+        row.id ??
+        `00000000-0000-4000-8000-${String((i ?? 0) + 1).padStart(12, "0")}`,
+      createdAt: row.createdAt ?? new Date(),
+      updatedAt: row.updatedAt ?? new Date(),
+      completedAt: row.completedAt !== undefined ? row.completedAt : null,
+      completedBy: row.completedBy !== undefined ? row.completedBy : null,
+      startedAt: row.startedAt !== undefined ? row.startedAt : null,
+      status: row.status ?? "draft",
+      type: row.type ?? "manual",
+      prevStepIds: row.prevStepIds ?? [],
+      nextStepIds: row.nextStepIds ?? [],
+      toolExecIds: row.toolExecIds ?? [],
+      toolIds: row.toolIds ?? [],
+      metadata: row.metadata ?? {},
+      timeEstimate: row.timeEstimate ?? 0,
+      rootWorkflowStepExeId:
+        row.rootWorkflowStepExeId !== undefined ? row.rootWorkflowStepExeId : null,
+      rootWorkflowStepTemplateId:
+        row.rootWorkflowStepTemplateId !== undefined
+          ? row.rootWorkflowStepTemplateId
+          : null,
+      parentStepId: row.parentStepId !== undefined ? row.parentStepId : null,
+      position: row.position ?? 0,
+      path: row.path ?? "/",
+      vespaDocId: row.vespaDocId ?? "vespa-doc-test",
+      totalFileCount: row.totalFileCount ?? 0,
+      processingInfo: row.processingInfo ?? {},
+      processedAt: row.processedAt ?? new Date(),
+    };
+  };
+  const asResult = (rows) => {
+    const data = Array.isArray(rows) ? rows : [];
+    return {
+      orderBy: (..._args) => Promise.resolve(data),
+      limit: (_n) => Promise.resolve(data.slice(0, 1)),
+      then: (resolve, reject) => Promise.resolve(data).then(resolve, reject),
+    };
+  };
+  const fromChain = () => ({
+    where: (..._args) => asResult(nextSelect()),
+    orderBy: (..._args) => Promise.resolve(nextSelect()),
+    innerJoin: () => ({
+      where: () => ({
+        limit: async () => [],
+      }),
+    }),
+    leftJoin: () => ({
+      where: () => ({
+        limit: async () => [],
+      }),
+    }),
+  });
+  return {
+    insert: () => ({
+      values: (vals) => ({
+        returning: async () => {
+          const rows = Array.isArray(vals) ? vals : [vals];
+          return rows.map((row, i) => rowDefaults(row, i));
+        },
+      }),
+    }),
+    select: () => ({
+      from: () => fromChain(),
+      distinct: () => ({
+        from: () => fromChain(),
+      }),
+    }),
+    selectDistinct: (fields) => ({
+      from: () => fromChain(),
+    }),
+    update: () => ({
+      set: () => ({
+        where: async () => [],
+      }),
+    }),
+  };
+}
+process.env.ENCRYPTION_KEY ??= "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+process.env.SERVICE_ACCOUNT_ENCRYPTION_KEY ??= "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+process.env.KEYCLOAK_ISSUER_URL ??= "https://mock-keycloak.local/realms/xyne";
+process.env.KEYCLOAK_CLIENT_ID ??= 'xyne-client';
+globalThis.fetch = async (input: RequestInfo | URL, _init?: RequestInit) => ({ ok: true, status: 200, json: async () => ({ access_token: 'mock-token' }), text: async () => '', headers: new Headers() });
+import { describe, it, expect } from "bun:test";
+
+describe("utils.ts::scale", () => {
+  it("scale case 0", async () => {
+    const mod = await import("@/utils");
+    const result = mod.scale(9007199254740991);
+    expect(result).toEqual(0.9999999999999997);
+  });
+});
