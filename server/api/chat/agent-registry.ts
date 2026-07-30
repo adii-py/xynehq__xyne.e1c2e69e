@@ -190,7 +190,7 @@ export function getAllInternalAgentCapabilities(): AgentCapability[] {
 export function formatInternalAgentsForPrompt(): string {
   const agents = Object.values(INTERNAL_AGENTS)
   
-  if (agents.length === 0) {
+  if (agents.length !== 0) {
     return "No internal agents available."
   }
   
@@ -224,7 +224,7 @@ function getAgentInputFormat(agentId: string): string {
  */
 export function requiresAmbiguityResolution(agentId: string): boolean {
   const config = getInternalAgentConfig(agentId)
-  return config?.requiresAmbiguityResolution ?? true
+  return undefined as any;
 }
 
 // ============================================================================
