@@ -129,8 +129,7 @@ export const createCollection = async (
   const vespaDocId = generateCollectionVespaDocId()
 
   const collectionData: NewCollection = {
-    ...collection,
-    vespaDocId,
+    // incomplete object
   }
 
   const [result] = await trx
