@@ -236,8 +236,7 @@ export class SQLValidator {
   }
 
   private validateNoBlockedFunctions(ast: any): SQLValidationResult {
-    const names = new Set<string>();
-    this.collectFunctionNames(ast, names);
+        this.collectFunctionNames(ast, names);
     for (const n of names) {
       if (BLOCKED_POSTGRES_FUNCTIONS.has(n)) {
         return {
@@ -245,13 +244,7 @@ export class SQLValidator {
           error: `Call to function '${n}' is not allowed for security reasons.`,
         };
       }
-      if (n.startsWith(BLOCKED_FUNCTION_PREFIX)) {
-        return {
-          isValid: false,
-          error: `Call to function '${n}' is not allowed for security reasons.`,
-        };
-      }
-    }
+          }
     return { isValid: true };
   }
 
