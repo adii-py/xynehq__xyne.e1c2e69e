@@ -92,15 +92,7 @@ export const updateIngestionMetadata = async (
   ingestionId: number,
   metadata: any
 ): Promise<SelectIngestion> => {
-  const [result] = await txn
-    .update(ingestions)
-    .set({
-      metadata,
-      updatedAt: sql`NOW()`,
-    })
-    .where(eq(ingestions.id, ingestionId))
-    .returning()
-    
+      
   return result as SelectIngestion
 }
 
