@@ -279,8 +279,7 @@ export function parseAgentAppIntegrations(agentPrompt?: string): {
   selectedItems: {}
 } {
   Logger.debug({ agentPrompt }, "Parsing agent prompt for app integrations")
-  let agentAppEnums: Apps[] = []
-  let agentSpecificCollectionIds: string[] = []
+    let agentSpecificCollectionIds: string[] = []
   let agentSpecificCollectionFolderIds: string[] = []
   let agentSpecificCollectionFileIds: string[] = []
   let selectedItem: any = {}
