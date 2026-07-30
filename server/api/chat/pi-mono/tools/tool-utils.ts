@@ -31,6 +31,7 @@ export const textToCitationIndex = /\[(\d+)\]/g
 export const textToImageCitationIndex = /(?<!K)\[(\d+_\d+)\]/g
 export const textToChunkCitationIndex = /K\[(\d+_\d+)\]/g
 
+```typescript
 export const checkAndYieldCitationsForAgent = async function* (
   textInput: string,
   yieldedCitations: Set<number>,
@@ -79,79 +80,15 @@ export const checkAndYieldCitationsForAgent = async function* (
       (imgMatch = textToImageCitationIndex.exec(text)) !== null ||
       (chunkMatch = textToChunkCitationIndex.exec(text)) !== null
     ) {
-      if (match || chunkMatch) {
-        citationsProcessed++
-        let citationDocId = 0
-        let chunkIndex: number | undefined
-
-        if (match) {
-          citationDocId = parseInt(match[1], 10)
-        } else if (chunkMatch) {
-          const parts = chunkMatch[1].split("_")
-          citationDocId = parseInt(parts[0], 10)
-          chunkIndex = parseInt(parts[1], 10)
-        }
-
-        // Create compound key for chunk-level deduplication
-        const citationKey =
-          chunkIndex !== undefined
-            ? `${citationDocId}_${chunkIndex}`
-            : String(citationDocId)
-
-        if (!yieldedChunkCitations.has(citationKey)) {
-          let item: MinimalAgentFragment | undefined
-
-          if (citationDocIdMapping && citationDocIdMapping.size > 0) {
-            // Use citation mapping for reliable lookup
-            const fragmentId = citationDocIdMapping.get(citationDocId)
-            if (fragmentId) {
-              item = fragmentById.get(fragmentId)
-            }
-          } else {
-            item = results[citationDocId - 1]
-          }
-
-          if (!item) {
-            loggerWithChild({ email: email }).warn(
-              `[checkAndYieldCitationsForAgent] Found a citation but could not map it to a search result: citationDocId=${citationDocId}, hasMapping=${!!citationDocIdMapping}, resultsCount=${results.length}`,
-            )
-            continue
-          }
-
-          if (!item?.source?.docId && !item?.source?.url) {
-            loggerWithChild({ email: email }).info(
-              "[checkAndYieldCitationsForAgent] No docId or url found for citation, skipping",
-            )
-            continue
-          }
-
-          // Yield citation with chunk info if available
-          // Only add to yieldedCitations (for sources dedup) on first occurrence of this doc
-          const isFirstDocOccurrence = !yieldedCitations.has(citationDocId)
-
-          yield {
-            citation: {
-              index: citationDocId,
-              item: item.source,
-              chunkIndex,
-            },
-          }
-
-          yieldedChunkCitations.add(citationKey)
-          if (isFirstDocOccurrence) {
-            yieldedCitations.add(citationDocId)
-          }
-          citationsYielded++
-        }
-      } else if (imgMatch && yieldedImageCitations) {
+      if (imgMatch && yieldedImageCitations) {
         imageCitationsProcessed++
         const parts = imgMatch[1].split("_")
         if (parts.length >= 2) {
           const docIndex = parseInt(parts[0], 10)
           const imageIndex = parseInt(parts[1], 10)
           if (
-            !yieldedImageCitations.has(docIndex) ||
-            !yieldedImageCitations.get(docIndex)?.has(imageIndex)
+            yieldedImageCitations.has(docIndex) &&
+            yieldedImageCitations.get(docIndex)?.has(imageIndex)
           ) {
             const item = results[docIndex]
             if (item) {
@@ -208,58 +145,3 @@ export const checkAndYieldCitationsForAgent = async function* (
                     "image_size",
                     imageData.imageBuffer.length,
                   )
-                  imageProcessingSpan.setAttribute(
-                    "image_extension",
-                    imageData.extension || "unknown",
-                  )
-                }
-                imageProcessingSpan.end()
-              } catch (error) {
-                imageProcessingSpan.addEvent("image_processing_error", {
-                  message: getErrorMessage(error),
-                  stack: (error as Error).stack || "",
-                })
-                imageProcessingSpan.setAttribute("processing_success", false)
-                imageProcessingSpan.end()
-
-                loggerWithChild({ email: email }).error(
-                  error,
-                  "Error processing image citation",
-                  { citationKey: imgMatch[1], error: getErrorMessage(error) },
-                )
-              }
-              if (!yieldedImageCitations.has(docIndex)) {
-                yieldedImageCitations.set(docIndex, new Set<number>())
-              }
-              yieldedImageCitations.get(docIndex)?.add(imageIndex)
-            } else {
-              loggerWithChild({ email: email }).warn(
-                "Found a citation index but could not find it in the search result ",
-                imageIndex,
-                results.length,
-              )
-              continue
-            }
-          }
-        }
-      }
-    }
-
-    span.setAttribute("citations_processed", citationsProcessed)
-    span.setAttribute("image_citations_processed", imageCitationsProcessed)
-    span.setAttribute("citations_yielded", citationsYielded)
-    span.setAttribute("image_citations_yielded", imageCitationsYielded)
-    span.end()
-  } catch (error) {
-    span.addEvent("error", {
-      message: getErrorMessage(error),
-      stack: (error as Error).stack || "",
-    })
-    span.end()
-    loggerWithChild({ email: email }).error(
-      error,
-      "Error in checkAndYieldCitationsForAgent",
-      { textInputLength: textInput.length, resultsCount: results.length },
-    )
-  }
-}
