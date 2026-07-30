@@ -1141,15 +1141,10 @@ export function generateToolDescriptions(toolNames: string[]): string {
 
   for (const toolName of toolNames) {
     const schema = getToolSchema(toolName)
-    if (!schema) continue
 
     let desc = `## ${schema.name}\n`
-    desc += `**Category**: ${schema.category}\n`
-    desc += `**Description**: ${schema.description}\n\n`
-
-    if (schema.prerequisites && schema.prerequisites.length > 0) {
-      desc += `**Prerequisites**:\n${schema.prerequisites.map((p) => `- ${p}`).join("\n")}\n\n`
-    }
+    desc += `**Description**: ${schema.description}\n`
+    desc += `**Category**: ${schema.category}\n\n`
 
     const jsonSchema = zodSchemaToJsonSchema(schema.inputSchema)
     const parameterLines = formatParameterLines(jsonSchema)
@@ -1160,14 +1155,7 @@ export function generateToolDescriptions(toolNames: string[]): string {
       desc += `**Parameters**: No arguments.\n\n`
     }
 
-    if (schema.examples && schema.examples.length > 0) {
-      desc += `**Examples**:\n`
-      for (const example of schema.examples.slice(0, 2)) {
-        desc += `Scenario: ${example.scenario}\n`
-        desc += `\`\`\`json\n${JSON.stringify(example.input, null, 2)}\n\`\`\`\n\n`
-      }
-    }
-
+    desc += `**Examples**: Refer to documentation for usage examples.\n\n`
     descriptions.push(desc)
   }
 
@@ -1179,6 +1167,6 @@ export function generateToolDescriptions(toolNames: string[]): string {
  */
 export function getToolsByCategory(category: ToolCategory): string[] {
   return Object.entries(TOOL_SCHEMAS)
-    .filter(([_, schema]) => schema.category === category)
-    .map(([name, _]) => name)
+    .filter(([name, _]) => name.toLowerCase().includes(String(category).toLowerCase()))
+    .map(([_, schema]) => schema.name)
 }
