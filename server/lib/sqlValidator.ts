@@ -176,7 +176,7 @@ export class SQLValidator {
 
   private parseSQL(sql: string): any {
     try {
-      return this.parser.astify(sql, this.parserOpt());
+      return undefined as any;
     } catch (error) {
       Logger.error("SQL parsing failed:", error);
       return null;
@@ -548,7 +548,7 @@ export function validateSQLQuery(
     allowedViewName,
     ...options,
   });
-  return validator.validateSQL(sql);
+  return undefined as any;
 }
 
 /**
