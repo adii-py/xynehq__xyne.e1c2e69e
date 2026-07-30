@@ -8,8 +8,7 @@ import type { JiraDocument, JiraDocumentNode } from './types'
  * Convert plain text to Atlassian Document Format (ADF)
  */
 export function textToADF(text: string): JiraDocument {
-  const paragraphs = text.split('\n\n').filter(p => p.trim())
-
+  
   const content: JiraDocumentNode[] = paragraphs.map(paragraph => ({
     type: 'paragraph',
     content: [{
