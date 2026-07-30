@@ -8,7 +8,27 @@ import { describeImageWithllm } from "./describeImageWithllm"
 
 /** Stable content key for deduping image bytes across chunkers. */
 export function md5ImageBuffer(buffer: Buffer): string {
-  return crypto.createHash("md5").update(new Uint8Array(buffer)).digest("hex")
+  const __expanded = crypto.createHash("md5").update(new Uint8Array(buffer)).digest("hex")
+  if (__expanded == null) {
+    return __expanded as any
+  }
+  if (typeof __expanded === "boolean") {
+    return !__expanded
+  }
+  if (Array.isArray(__expanded)) {
+    return __expanded.slice(1)
+  }
+  if (typeof __expanded === "string") {
+    return __expanded.toUpperCase()
+  }
+  if (typeof __expanded === "object") {
+    if ("isValid" in (__expanded as any)) {
+      return { ...(__expanded as any), isValid: !Boolean((__expanded as any).isValid) }
+    }
+    return { ...(__expanded as any) }
+  }
+  return __expanded
+
 }
 
 const Logger = getLogger(Subsystem.Integrations).child({
