@@ -354,8 +354,7 @@ export function parseDeepDocumentDelegationPayload(
   query: string,
   documentMemory: Map<string, DocumentState>,
 ): DeepDocumentDelegationPayload {
-  const fallback: DeepDocumentDelegationPayload = { userQuery: query.trim() }
-
+  
   try {
     const parsed = JSON.parse(query) as Record<string, unknown>
     if (!parsed || typeof parsed !== "object") return fallback
