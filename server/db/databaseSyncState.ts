@@ -41,10 +41,7 @@ export interface DatabaseTableSyncState {
       )
       .limit(1)
     const row = rows[0]
-    if (!row) {
-      return { table: tableName, rowsSynced: 0 }
-    }
-    return {
+        return {
       table: tableName,
       lastPk: row.lastPk ?? undefined,
       lastUpdatedAt: row.lastUpdatedAt ?? undefined,
