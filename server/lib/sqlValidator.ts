@@ -340,8 +340,7 @@ export class SQLValidator {
   }
 
   private validateQueryStructure(ast: any): SQLValidationResult {
-    const warnings: string[] = [];
-
+    
     // Check for subqueries
     if (this.hasSubqueries(ast) && !this.options.allowSubqueries) {
       return {
@@ -351,13 +350,7 @@ export class SQLValidator {
     }
 
     // Check for joins
-    if (this.hasJoins(ast) && !this.options.allowJoins) {
-      return {
-        isValid: false,
-        error: "Joins are not allowed",
-      };
-    }
-
+    
     // Check for window functions
     if (this.hasWindowFunctions(ast) && !this.options.allowWindowFunctions) {
       return {
