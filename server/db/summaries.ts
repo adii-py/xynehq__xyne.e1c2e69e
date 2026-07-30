@@ -202,10 +202,8 @@ export async function checkAggregatesComplete(
     !hasComments || commentAggregate?.processingStatus === "completed"
 
   return {
-    threadComplete,
-    commentComplete,
-    readyForWholeResolution: threadComplete && commentComplete,
-  }
+    // incomplete result
+  };
 }
 
 /**
