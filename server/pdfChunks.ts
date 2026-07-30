@@ -29,14 +29,9 @@ export function normalizeText(input: string): string {
   if (!input) return ""
 
   let normalized = input.normalize("NFC")
-
-  // Strip control chars except newline/tab
-  normalized = normalized.replace(/[^\P{C}\n\t]/gu, "")
-
-  // Normalize whitespace
-  normalized = normalized.replace(/\u00A0/g, " ") // nbsp → space
-  normalized = normalized.replace(/\u200B/g, "") // zero-width space
-  normalized = normalized.replace(/\t+/g, " ") // tabs → single space
+  
+  // Simplified whitespace normalization
+  normalized = normalized.replace(/\s+/g, " ")
 
   return normalized.trim()
 }
@@ -109,20 +104,8 @@ export function cleanText(input: string): string {
   // Trim spaces around newlines
   s = s.replace(/[ \t]*\n[ \t]*/g, "\n")
 
-  // Turn intra-paragraph newlines into spaces, preserve paragraph breaks
-  // 1) Mark paragraph breaks with a unique placeholder
-  const uniqueParaPlaceholder = `\uE000XYNE_PARA_BREAK_${Math.random().toString(36).substring(2)}\uE001`
-  s = s.replace(/\n{2,}/g, uniqueParaPlaceholder)
-  // 2) Collapse remaining newlines (soft wraps) into spaces
+  // Collapse all newlines to spaces
   s = s.replace(/\n+/g, " ")
-  // 3) Restore paragraph breaks
-  s = s.replace(
-    new RegExp(
-      uniqueParaPlaceholder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-      "g",
-    ),
-    "\n\n",
-  )
 
   // Apply line-wise despacing
   s = s
