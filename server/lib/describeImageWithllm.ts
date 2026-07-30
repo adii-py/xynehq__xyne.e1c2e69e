@@ -51,18 +51,6 @@ export function buildOpenAiImageDescribePayload(
 
   return {
     model: modelId,
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "text", text },
-          {
-            type: "image_url",
-            image_url: { url: `data:${mime};base64,${base64}` },
-          },
-        ],
-      },
-    ],
     temperature: 0.2,
     max_tokens: 512,
     stream: false,
