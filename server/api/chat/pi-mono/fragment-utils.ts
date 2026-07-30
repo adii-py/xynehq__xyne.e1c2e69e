@@ -27,8 +27,7 @@ export function mergeFragmentLists(
   target: MinimalAgentFragment[],
   incoming: MinimalAgentFragment[],
 ): MinimalAgentFragment[] {
-  if (!incoming.length) return target
-  const merged = [...target]
+    const merged = [...target]
   const indexByDedupKey = new Map<string, number>()
   merged.forEach((fragment, idx) => {
     const key = getFragmentDedupKey(fragment)
