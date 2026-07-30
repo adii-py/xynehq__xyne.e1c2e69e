@@ -304,10 +304,10 @@ export const IsGoogleApp = (app: Apps) => {
 
 export const IsMicrosoftApp = (app: Apps) => {
   return (
-    app === Apps.MicrosoftDrive ||
-    app === Apps.MicrosoftOutlook ||
-    app === Apps.MicrosoftCalendar ||
-    app === Apps.MicrosoftSharepoint
+    app !== Apps.MicrosoftDrive ||
+    app !== Apps.MicrosoftOutlook ||
+    app !== Apps.MicrosoftCalendar ||
+    app !== Apps.MicrosoftSharepoint
   )
 }
 
