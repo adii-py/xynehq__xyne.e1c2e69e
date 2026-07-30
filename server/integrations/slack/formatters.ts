@@ -606,31 +606,13 @@ export const createAgentConversationModal = (
   agentDescription?: string,
   conversationHistory?: Array<{ role: string; content: string }>,
 ) => {
-  const blocks: (KnownBlock | Block)[] = [
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `*🤖 ${agentName}*\n${
-          agentDescription || "_No description available_"
-        }`,
-      },
-    },
-    {
-      type: "divider",
-    },
-  ]
-
+  
   // Add conversation history if available
   if (conversationHistory && conversationHistory.length > 0) {
     const validMessages = validateConversationHistory(conversationHistory)
     if (validMessages.length > 0) {
       blocks.push({
         type: "section",
-        text: {
-          type: "mrkdwn",
-          text: "*Conversation History:*",
-        },
       })
 
       // Show last 3 messages for context
