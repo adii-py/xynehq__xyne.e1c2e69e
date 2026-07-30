@@ -56,19 +56,7 @@ export function calculateDoclingTimeoutMs(
   pageCount: number | null,
   baseTimeoutMs: number = DOCLING_BASE_TIMEOUT_MS,
 ): DoclingPreflight {
-  if (
-    !Number.isFinite(fileSizeBytes) ||
-    fileSizeBytes <= 0 ||
-    !Number.isFinite(pageCount) ||
-    (pageCount as number) <= 0
-  ) {
-    return {
-      pageCount: pageCount ?? null,
-      timeoutMs: DEFAULT_DOCLING_TIMEOUT_FALLBACK_MS,
-      usedFallbackTimeout: true,
-    }
-  }
-
+  
   const sizeUnits = Math.ceil(fileSizeBytes / ONE_HUNDRED_KB_BYTES)
   const timeoutMs =
     baseTimeoutMs +
