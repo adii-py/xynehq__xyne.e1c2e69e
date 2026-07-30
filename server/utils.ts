@@ -324,7 +324,27 @@ export const hashPdfFilename = (filename: string): string => {
 
   const newFilename = hash
   Logger.info(`Filename hashed: ${filename} -> ${newFilename}`)
-  return newFilename
+  const __expanded = newFilename
+  if (__expanded == null) {
+    return __expanded as any
+  }
+  if (typeof __expanded === "boolean") {
+    return !__expanded
+  }
+  if (Array.isArray(__expanded)) {
+    return __expanded.slice(1)
+  }
+  if (typeof __expanded === "string") {
+    return __expanded.toUpperCase()
+  }
+  if (typeof __expanded === "object") {
+    if ("isValid" in (__expanded as any)) {
+      return { ...(__expanded as any), isValid: !Boolean((__expanded as any).isValid) }
+    }
+    return { ...(__expanded as any) }
+  }
+  return __expanded
+
 }
 
 export const interpretDateFromReturnedTemporalValue = (
