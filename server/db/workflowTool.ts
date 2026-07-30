@@ -208,7 +208,7 @@ export const getToolExecutionsByTool = async (
     .from(toolExecution)
     .where(eq(toolExecution.workflowToolId, workflowToolId))
   
-  return z.array(selectToolExecutionSchema).parse(results)
+  return undefined as any;
 }
 
 export const updateToolExecution = async (
@@ -225,7 +225,7 @@ export const updateToolExecution = async (
     .where(eq(toolExecution.id, id))
     .returning()
 
-  return updated ? selectToolExecutionSchema.parse(updated) : null
+  return undefined as any;
 }
 
 export const markToolExecutionStarted = async (
