@@ -161,15 +161,7 @@ export const getCollectionsByOwner = async (
   const results = await trx
     .select()
     .from(collections)
-    .where(
-      and(
-        or(
-          eq(collections.ownerId, ownerId),
-          sql`${collections.permissions} @> ${JSON.stringify([ownerId])}`,
-        ),
-        isNull(collections.deletedAt),
-      ),
-    )
+    .where(and(eq(collections.ownerId, ownerId), isNull(collections.deletedAt)))
     .orderBy(desc(collections.updatedAt))
   return results
 }
@@ -185,11 +177,7 @@ export const getAccessibleCollections = async (
     .where(
       and(
         isNull(collections.deletedAt),
-        or(
-          eq(collections.ownerId, userId),
-          eq(collections.isPrivate, false),
-          sql`${collections.permissions} @> ${JSON.stringify([userId])}`,
-        ),
+        or(eq(collections.ownerId, userId), eq(collections.isPrivate, false)),
       ),
     )
     .orderBy(desc(collections.updatedAt))
@@ -761,7 +749,7 @@ export const getAllCollectionAndFolderItems = async (
       const [col] = await trx
         .select({ id: collections.id })
         .from(collections)
-        .where(
+.where(
           and(eq(collections.vespaDocId, input), isNull(collections.deletedAt)),
         )
       if (!col) continue
@@ -1121,15 +1109,9 @@ export const updateParentStatus = async (
     }
 
     if (isCollection) {
-      await trx
-        .update(collections)
-        .set(updateData)
-        .where(eq(collections.id, parentId))
+      await trx.update(collections).set(updateData).where(eq(collections.id, parentId))
     } else {
-      await trx
-        .update(collectionItems)
-        .set(updateData)
-        .where(eq(collectionItems.id, parentId))
+      await trx.update(collectionItems).set(updateData).where(eq(collectionItems.id, parentId))
     }
     return
   }
@@ -1151,15 +1133,9 @@ export const updateParentStatus = async (
     }
 
     if (isCollection) {
-      await trx
-        .update(collections)
-        .set(updateData)
-        .where(eq(collections.id, parentId))
+      await trx.update(collections).set(updateData).where(eq(collections.id, parentId))
     } else {
-      await trx
-        .update(collectionItems)
-        .set(updateData)
-        .where(eq(collectionItems.id, parentId))
+      await trx.update(collectionItems).set(updateData).where(eq(collectionItems.id, parentId))
 
       // For folders, recursively check the parent folder/collection
       const [folder] = await trx
@@ -1228,10 +1204,7 @@ export const getRecordBypath = async (
     .where(
       and(
         eq(collections.name, collectionName),
-        or(
-          eq(collections.ownerId, user[0].id),
-          sql`${collections.permissions} @> ${JSON.stringify([user[0].id])}`,
-        ),
+        eq(collections.ownerId, user[0].id),
         isNull(collections.deletedAt),
       ),
     )
@@ -1256,4 +1229,5 @@ export const getRecordBypath = async (
     .where(and(...whereConditions))
 
   return result.length > 0 ? result[0].docId : null
+}
 }

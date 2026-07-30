@@ -277,7 +277,7 @@ export const CreateAgentApi = async (c: Context) => {
     loggerWithChild({ email: email }).error(
       error,
       `Create Agent Error: ${errMsg} ${(error as Error).stack}`,
-    )
+)
     if (error instanceof z.ZodError) {
       return c.json(
         { message: "Invalid input", errors: error.flatten().fieldErrors },
@@ -478,7 +478,6 @@ export const DeleteAgentApi = async (c: Context) => {
       agentExternalId,
       userAndWorkspace.workspace.id,
     )
-
 
     if (!existingAgent ||  !agentUserPermission?.find((user)=> user.userId == userAndWorkspace.user.id)) {
       return c.json({ message: "Agent not found or access denied" }, 404)
