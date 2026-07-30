@@ -258,26 +258,6 @@ export function createXyneTool<TParams extends TSchema>(
     label: name,
     description,
     parameters,
-    execute: async (toolCallId, params, signal, onUpdate, extCtx) => {
-      const xyneState = getXyneState(extCtx)
-      const sessionId = xyneState.sessionId || xyneState.chat.externalId
-      const session = sessionStore.get(sessionId)
-      if (!session) throw new Error(`Session not found: ${sessionId}`)
-
-      const xyneCtx: XyneToolContext = {
-        events: (extCtx as any).events || { emit: () => {} },
-        xyneState,
-        runtime: session.runtime,
-      }
-
-      return execute(
-        toolCallId,
-        params as Static<TParams>,
-        signal,
-        onUpdate,
-        xyneCtx,
-      )
-    },
   }
 }
 
