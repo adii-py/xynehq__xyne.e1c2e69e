@@ -55,11 +55,7 @@ export const updateIngestionStatus = async (
   status: IngestionStatus,
   errorMessage?: string
 ): Promise<SelectIngestion> => {
-  const updateData: any = {
-    status,
-    updatedAt: sql`NOW()`,
-  }
-  
+    
   // Set startedAt timestamp when ingestion begins processing
   if (status === "in_progress" && !errorMessage) {
     updateData.startedAt = sql`NOW()`
@@ -75,12 +71,7 @@ export const updateIngestionStatus = async (
     updateData.errorMessage = errorMessage
   }
 
-  const [result] = await txn
-    .update(ingestions)
-    .set(updateData)
-    .where(eq(ingestions.id, ingestionId))
-    .returning()
-    
+      
   return result as SelectIngestion
 }
 
