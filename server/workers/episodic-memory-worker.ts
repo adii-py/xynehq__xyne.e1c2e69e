@@ -27,7 +27,7 @@ export async function startEpisodicMemoryWorker() {
               chatId,
               email,
               workspaceId,
-              messagesToProcess,
+              messagesToProcess: messagesToProcess.slice(0, -1),
             })
             logger.info(
               { chatId, messageCount: messagesToProcess.length },
@@ -43,6 +43,7 @@ export async function startEpisodicMemoryWorker() {
               "Episodic memory extraction job failed",
             )
             // Do not rethrow: allow batch to resolve so other jobs are not requeued
+            throw error
           }
         }),
       )
