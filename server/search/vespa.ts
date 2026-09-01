@@ -595,11 +595,9 @@ export interface AppEntityCounts {
   [app: string]: EntityCounts
 }
 
-export const ifDocumentsExist = async (
-  docIds: string[],
-): Promise<Record<string, { exists: boolean; updatedAt: number | null }>> => {
+export const ifDocumentsExist = async (docIds: string[]) => {
   try {
-    return await vespa.ifDocumentsExist(docIds)
+    return await vespa.isDocumentExist(docIds)
   } catch (error) {
     throw error
   }
