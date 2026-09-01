@@ -7,7 +7,7 @@ import {
   insertDataSource,
   getDataSourceByNameAndCreator,
   NAMESPACE,
-  fetchAllDataSourceFilesByName,
+  getDataSourceFilesByName,
   getDataSourcesByCreator,
   GetDocument,
   getDocumentOrNull,
@@ -331,17 +331,14 @@ export const DeleteDocumentApi = async (c: Context) => {
       }
       let hasMore = true
       while (hasMore) {
-        const filesResponse = await fetchAllDataSourceFilesByName(
+        const filesResponse = await getDataSourceFilesByName(
           dataSourceName,
           userEmail,
         )
-        if (!filesResponse) {
-          hasMore = false
-          break
-        }
-        const filesToDelete: VespaDataSourceFile[] = filesResponse.map(
-          (child: VespaSearchResult) => child.fields as VespaDataSourceFile,
-        )
+        const filesToDelete =
+          filesResponse.root.children?.map(
+            (child: VespaSearchResult) => child.fields as VespaDataSourceFile,
+          ) || []
 
         loggerWithChild({ email: userEmail }).info(
           `Found ${filesToDelete.length} files to delete for datasource ${dataSourceName}`,
@@ -351,7 +348,7 @@ export const DeleteDocumentApi = async (c: Context) => {
           break
         }
         await Promise.all(
-          filesToDelete.map((file: VespaDataSourceFile) => {
+          filesToDelete.map((file) => {
             if (file.docId) {
               loggerWithChild({ email: userEmail }).info(
                 `Queueing deletion for file: ${file.fileName} (${file.docId})`,
@@ -512,14 +509,11 @@ export const ListDataSourceFilesApi = async (c: Context) => {
   }
 
   try {
-    const vespaResponse = await fetchAllDataSourceFilesByName(
-      dataSourceName,
-      email,
-    )
-    if (!vespaResponse) {
-      return c.json([])
-    }
-    const files = vespaResponse.map((child: VespaSearchResult) => child.fields)
+    const vespaResponse = await getDataSourceFilesByName(dataSourceName, email)
+    const files =
+      vespaResponse.root.children?.map(
+        (child: VespaSearchResult) => child.fields,
+      ) || []
     return c.json(files)
   } catch (error) {
     loggerWithChild({ email: email }).error(
