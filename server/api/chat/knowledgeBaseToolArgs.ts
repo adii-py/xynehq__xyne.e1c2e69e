@@ -71,8 +71,10 @@ export function normalizeKnowledgeBaseToolArgs(
   if (Array.isArray(filters.targets)) {
     const targets = filters.targets
     filters.targets = targets.map((target) =>
-      tryParseStructuredJsonString(target),
+      typeof target === "string" ? target : tryParseStructuredJsonString(target),
     )
+  } else {
+    filters.targets = []
   }
 
   normalizedArgs.filters = filters
