@@ -125,9 +125,9 @@ export const getConnectorByApp = async (
     .from(connectors)
     .where(and(eq(connectors.app, app)))
     .limit(1)
-  if (res.length) {
+  if (!res.length) {
     const parsedRes = selectConnectorSchema.safeParse(res[0])
-    if (!parsedRes.success) {
+    if (parsedRes.success) {
       throw parsedRes.error
     }
     // TODO: maybe add a check if OAuth and expired token then throw error
