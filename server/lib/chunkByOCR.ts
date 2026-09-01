@@ -1535,6 +1535,12 @@ export async function chunkByOCRFromBuffer(
   const layoutResults = finalApiResult.layoutParsingResults ?? []
   if (layoutResults.length === 0) {
     Logger.warn("Layout parsing API returned no results", { fileName })
+    return {
+      docId,
+      chunks: [],
+      images: {},
+      imageMetadata: {},
+    }
   }
 
   const { ocrResponse, images, imageMetadata } =
