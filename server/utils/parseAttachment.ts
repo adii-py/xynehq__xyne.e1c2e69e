@@ -136,13 +136,13 @@ export async function applyFollowUpContext(
         newContext.imageAttachmentFileIds.push(...prevImageAttachmentFileIds)
       }
       
-      // Add non-image attachment fileIds
+      // Add non-image attachment fileIds to imageAttachmentFileIds as well
       const prevNonImageAttachmentFileIds = prevAttachments
         .filter((m) => !m.isImage)
         .map((m) => m.fileId)
       
       if (prevNonImageAttachmentFileIds.length > 0) {
-        newContext.fileIds.push(...prevNonImageAttachmentFileIds)
+        newContext.imageAttachmentFileIds.push(...prevNonImageAttachmentFileIds)
       }
     }
     
