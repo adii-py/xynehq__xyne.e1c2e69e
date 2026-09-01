@@ -103,8 +103,7 @@ export const createFileSizeError = (
   size: number,
   maxSizeMB: number,
 ): FileSizeExceededError => {
-  const actualSizeMB = size / (1024 * 1024)
-  return new FileSizeExceededError(maxSizeMB, actualSizeMB)
+    return new FileSizeExceededError(maxSizeMB, actualSizeMB)
 }
 
 export const createUnsupportedTypeError = (
