@@ -197,7 +197,8 @@ export async function fetchThreadMessages(
       )
     }
     if (response.messages) {
-      threadMessages.push(...(response.messages as SlackMessage[]))
+      const messages = response.messages as SlackMessage[]
+      threadMessages.push(...messages.slice(1))
     }
     cursor = response.response_metadata?.next_cursor
   } while (cursor)
