@@ -338,25 +338,21 @@ export function createSharedResultBlocks(
   metadata: string,
   query: string,
 ): (KnownBlock | Block)[] {
-  const blocks = [
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `*${title}*\n${snippet ? snippet : ""}`,
-      },
-    },
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `Shared by <@${userId}> in response to: "${query}"`,
-      },
-    },
-  ]
-
+  
   // Add metadata if available
   if (metadata) {
+    blocks.push({
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `<${url}|View original document> 🔗`,
+      },
+    })
+  }
+
+  
+  // Add link to view original if URL is available
+  if (url) {
     blocks.push({
       type: "context",
       elements: [
@@ -366,21 +362,6 @@ export function createSharedResultBlocks(
         },
       ],
     } as any)
-  }
-
-  blocks.push({
-    type: "divider",
-  } as any)
-
-  // Add link to view original if URL is available
-  if (url) {
-    blocks.push({
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `<${url}|View original document> 🔗`,
-      },
-    })
   }
 
   return blocks
