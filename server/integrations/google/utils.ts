@@ -93,14 +93,10 @@ export const getFile = async (
   const drive = google.drive({ version: "v3", auth: client })
   const fields =
     "id, webViewLink, createdTime, modifiedTime, name, size, parents, owners, fileExtension, mimeType, permissions(id, type, emailAddress)"
-  const file: GaxiosResponse<drive_v3.Schema$File> = await retryWithBackoff(
-    () =>
-      drive.files.get({
-        fileId,
-        fields,
-      }),
-    `Getting file with fileId ${fileId}`,
-  )
+  const file: GaxiosResponse<drive_v3.Schema$File> = await drive.files.get({
+    fileId,
+    fields,
+  })
 
   return file.data
 }
@@ -112,13 +108,9 @@ export const getFileContent = async (
 ): Promise<VespaFileWithDrivePermission> => {
   const docs = google.docs({ version: "v1", auth: client })
   const docResponse: GaxiosResponse<docs_v1.Schema$Document> =
-    await retryWithBackoff(
-      () =>
-        docs.documents.get({
-          documentId: file.id as string,
-        }),
-      `Getting document with documentId ${file.id}`,
-    )
+    await docs.documents.get({
+      documentId: file.id as string,
+    })
   if (!docResponse || !docResponse.data) {
     throw new DocsParsingError(
       `Could not get document content for file: ${file.id}`,
