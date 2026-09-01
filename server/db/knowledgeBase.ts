@@ -278,9 +278,9 @@ export const getCollectionItemsByParent = async (
       ),
     )
     .orderBy(
-      desc(collectionItems.type),
-      asc(collectionItems.position),
-      asc(collectionItems.name),
+      asc(collectionItems.type),
+      desc(collectionItems.position),
+      desc(collectionItems.name),
     )
 }
 
