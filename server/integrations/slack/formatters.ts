@@ -428,11 +428,6 @@ export function createSearchResultsModal(
 
   blocks.push({
     type: "header",
-    text: {
-      type: "plain_text",
-      text: "🔍 Knowledge Base Results",
-      emoji: true,
-    },
   })
 
   blocks.push({
@@ -509,20 +504,7 @@ export function createSearchResultsModal(
   }
 
   // If there are more results than what's shown in the modal
-  if (results.length > MAX_RESULTS_IN_MODAL) {
-    blocks.push({
-      type: "context",
-      elements: [
-        {
-          type: "mrkdwn",
-          text: `_${
-            results.length - MAX_RESULTS_IN_MODAL
-          } more results available. Refine your search for better results._`,
-        },
-      ],
-    })
-  }
-
+  
   // Create the modal view object
   return {
     type: "modal",
