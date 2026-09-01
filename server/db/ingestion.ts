@@ -41,9 +41,10 @@ export const getActiveIngestionForUser = async (
         sql`status IN ('in_progress', 'paused', 'failed')`
       )
     )
+    .orderBy(ingestions.createdAt, 'desc')
     .limit(1)
   
-  return (result[0] as SelectIngestion) || null
+  return (result[0] as SelectIngestion) ?? null
 }
 
 // Updates the status of an ingestion with automatic timestamp management
