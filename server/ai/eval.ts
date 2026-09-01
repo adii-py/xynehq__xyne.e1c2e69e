@@ -41,7 +41,7 @@ import { UnderstandMessageAndAnswer } from "@/api/chat/chat"
 import { getTracer } from "@/tracer"
 import { OpenAIProvider } from "./provider/openai"
 import { getLogger } from "@/logger"
-import { Subsystem, type UserMetadataType } from "@/types"
+import { Subsystem } from "@/types"
 import config from "@/config"
 import { getDateForAI } from "@/utils/index"
 const Logger = getLogger(Subsystem.Eval)
@@ -506,7 +506,7 @@ function simplifySearchResults(
 const endToEndFlow = async (
   message: string,
   userCtx: string,
-  userMetadata: UserMetadataType,
+  dateForAI: string,
   messages: Message[],
 ) => {
   const ctx = userCtx
@@ -515,7 +515,7 @@ const endToEndFlow = async (
   const searchOrAnswerIterator = generateSearchQueryOrAnswerFromConversation(
     message,
     ctx,
-    userMetadata,
+    dateForAI,
     {
       modelId,
       stream: true,
@@ -592,7 +592,7 @@ const endToEndFlow = async (
     const iterator = UnderstandMessageAndAnswer(
       email,
       ctx,
-      userMetadata,
+      dateForAI,
       message,
       classification,
       messages,
@@ -643,11 +643,9 @@ const endToEndFactual = async () => {
           email,
         )
         const ctx = userContext(userAndWorkspace)
-        const userTimezone = userAndWorkspace?.user?.timeZone || "Asia/Kolkata"
-        const dateForAI = getDateForAI({ userTimeZone: userTimezone})
-        const userMetadata: UserMetadataType = {userTimezone, dateForAI}
+        const dateForAI = getDateForAI({userTimeZone: userAndWorkspace.user.timeZone || "Asia/Kolkata"})
 
-        const answer = await endToEndFlow(input, ctx, userMetadata,messages || [])
+        const answer = await endToEndFlow(input, ctx, dateForAI,messages || [])
 
         // For demo purposes, assuming cost of 0.001 per response
         return {
