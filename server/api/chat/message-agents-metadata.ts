@@ -349,8 +349,7 @@ export function extractMetadataConstraintsFromUserMessage(
   userMessage: string
 ): MetadataQueryConstraints {
   const includeTerms = new Set<string>()
-  const excludeTerms = new Set<string>()
-  const normalizedMessage = normalizeWhitespace(userMessage)
+    const normalizedMessage = normalizeWhitespace(userMessage)
   if (!normalizedMessage) {
     return { includeTerms: [], excludeTerms: [], strict: false }
   }
