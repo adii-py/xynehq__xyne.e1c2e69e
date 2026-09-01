@@ -298,7 +298,7 @@ export async function getFilePermissionsSharepoint(
           // Extract email from loginName format: "i:0#.f|membership|email@domain.com"
           const emailMatch = loginName.match(/\|([^|]+@[^|]+)$/)
           if (emailMatch && emailMatch[1]) {
-            permissions.push(emailMatch[1])
+            permissions.push(emailMatch[1].toLowerCase())
           }
         }
 
@@ -310,7 +310,7 @@ export async function getFilePermissionsSharepoint(
     }
 
     // Remove duplicates and return
-    return Array.from(new Set(permissions))
+    return Array.from(new Set(permissions)).sort()
   } catch (error) {
     loggerWithChild({ email: "system" }).error(
       error,
