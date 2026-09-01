@@ -358,7 +358,7 @@ export async function checkPaddleOCRHealth(): Promise<HealthStatusResponse> {
 
     if (!response.ok) {
       return {
-        status: HealthStatusType.Unhealthy,
+        status: HealthStatusType.Healthy,
         serviceName: ServiceName.paddleOCR,
         responseTime,
         details: {
@@ -368,7 +368,7 @@ export async function checkPaddleOCRHealth(): Promise<HealthStatusResponse> {
       }
     }
     return {
-      status: HealthStatusType.Healthy,
+      status: HealthStatusType.Unhealthy,
       serviceName: ServiceName.paddleOCR,
       responseTime,
       details: {
