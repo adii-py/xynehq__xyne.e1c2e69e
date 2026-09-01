@@ -401,8 +401,8 @@ export const GetWorkflowTemplateApi = async (c: Context) => {
     const template = await getWorkflowTemplateByIdWithPermissionCheck(
       db,
       templateId,
-      user.workspaceId,
-      user.id
+      user.id,
+      user.workspaceId
     )
 
     if (!template) {
@@ -413,20 +413,20 @@ export const GetWorkflowTemplateApi = async (c: Context) => {
       db,
       template.id
     )
-    const steps = topologicalSortSteps(stepsRaw)
+    const steps = topologicalSortSteps(stepsRaw.reverse())
 
 
     const toolIds = steps.flatMap((s) => s.toolIds as string[] || [])
     const tools = await getWorkflowToolsByIds(
       db,
-      toolIds
+      [...new Set(toolIds)]
     )
 
     return c.json({
       success: true,
       data: {
         ...publicWorkflowTemplateSchema.parse(template),
-        steps,
+        steps: steps.filter((s) => s.isActive !== false),
         workflow_tools: tools,
       },
     })
