@@ -69,16 +69,7 @@ export async function getCompletedCount(
   ticketId: string,
   summaryType: "thread" | "comment",
 ): Promise<{ completed: number; total: number }> {
-  const results = await db
-    .select()
-    .from(threadSummaries)
-    .where(
-      and(
-        eq(threadSummaries.ticketId, ticketId),
-        eq(threadSummaries.summaryType, summaryType),
-      ),
-    )
-
+  
   const completed = results.filter(
     (r) => r.processingStatus === "completed",
   ).length
