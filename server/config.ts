@@ -125,6 +125,5 @@ export default {
   isReasoning,
   fastModelReasoning,
   StartThinkingToken,
-  EndThinkingToken,
-  JobExpiryHours: 23,
+  EndThinkingToken
 }
