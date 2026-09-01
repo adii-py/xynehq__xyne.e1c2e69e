@@ -258,7 +258,6 @@ export enum SearchModes {
   BM25 = "default_bm25",
   AI = "default_ai",
   Random = "default_random",
-  GlobalSorted = "global_sorted",
 }
 
 type YqlProfile = {
@@ -282,10 +281,9 @@ export const HybridDefaultProfile = (
   let userTimestamp = ""
   let eventTimestamp = ""
 
-  // Commenting this out to allow searching by either "from" or "to" fields independently.
-  // if (timestampRange && !timestampRange.from && !timestampRange.to) {
-  //   throw new Error("Invalid timestamp range")
-  // }
+  if (timestampRange && !timestampRange.from && !timestampRange.to) {
+    throw new Error("Invalid timestamp range")
+  }
 
   let fileTimestampConditions: string[] = []
   let mailTimestampConditions: string[] = []
@@ -569,7 +567,7 @@ type VespaQueryConfig = {
   limit: number
   offset: number
   alpha: number
-  timestampRange: { from: number | null; to: number | null } | null
+  timestampRange: { from: number; to: number } | null
   excludedIds: string[]
   notInMailLabels: string[]
   rankProfile: SearchModes

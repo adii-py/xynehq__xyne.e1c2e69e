@@ -46,7 +46,7 @@ export enum QueryCategory {
 // Enums for Query Types, Apps, and Entities
 export enum QueryType {
   RetrieveInformation = "RetrieveInformation",
-  RetrieveUnspecificMetadata = "RetrieveUnspecificMetadata",
+  RetrievedUnspecificMetadata = "RetrievedUnspecificMetadata",
   RetrieveMetadata = "RetrieveMetadata",
 }
 
@@ -58,7 +58,6 @@ export type Cost = {
 export type TimeDirection = "next" | "prev" | null
 export interface TemporalClassifier {
   direction: TimeDirection | null
-  filter_query: string | null
 }
 
 export interface ModelParams {
@@ -127,13 +126,13 @@ export const FiltersSchema = z.object({
   entity: entitySchema.optional(),
   startTime: z.string().nullable().optional(),
   endTime: z.string().nullable().optional(),
-  sortDirection: z.string().optional(),
 })
 
 export const RetrievedUnspecificMetadataSchema = z.object({
-  type: z.literal(QueryType.RetrieveUnspecificMetadata),
+  type: z.literal(QueryType.RetrievedUnspecificMetadata),
   filters: FiltersSchema.extend({
     count: z.preprocess((val) => (val == null ? 5 : val), z.number()),
+    sortDirection: z.string().optional(),
   }),
 })
 
