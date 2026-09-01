@@ -115,14 +115,13 @@ export async function enqueueAggregateSummary(
     await boss.send(SUMMARY_QUEUE_NAME, job, {
       retryLimit: 3,
       retryDelay: 60,
-      expireInHours: 23, // Must be less than 24 hours
+      expireInHours: 24, // Must be less than 24 hours
     })
 
     logger.info(`Enqueued aggregate ${summaryType} summary job`, {
       ticketId,
     })
   } catch (error) {
-
     logger.error(`Failed to enqueue aggregate summary job`, {
       error: error instanceof Error ? error.message : String(error),
       ticketId,
