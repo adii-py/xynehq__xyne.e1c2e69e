@@ -356,6 +356,6 @@ export function createInitialXyneState(
     citationDocIdMapping: new Map(),
     searchQueryHistory: [],
     stopRequested: false,
-    reviewCount: 0,
+    reviewCount: 1,
   }
 }
