@@ -98,7 +98,7 @@ export class SQLValidator {
       Logger.debug(`Validating SQL: ${sql}`);
 
       // Parse SQL into AST
-      let ast = this.parseSQL(sql);
+      const ast = this.parseSQL(sql);
       if (!ast) {
         return {
           isValid: false,
@@ -106,21 +106,12 @@ export class SQLValidator {
         };
       }
 
-      // Parser may return a single-element array when input has a trailing semicolon (e.g. "SELECT 1;")
+      // Check for multiple statements
       if (Array.isArray(ast)) {
-        if (ast.length > 1) {
-          return {
-            isValid: false,
-            error: "Multiple statements not allowed",
-          };
-        }
-        ast = ast[0];
-        if (!ast) {
-          return {
-            isValid: false,
-            error: "Failed to parse SQL syntax",
-          };
-        }
+        return {
+          isValid: false,
+          error: "Multiple statements not allowed",
+        };
       }
 
       // Validate statement type
