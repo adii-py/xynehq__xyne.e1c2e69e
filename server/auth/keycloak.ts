@@ -272,22 +272,13 @@ export async function exchangeKeycloakAuthorizationCode(
   refresh_token?: string
   expires_in?: number
 }> {
-  const tokenEndpoint = `${buildRealmUrl(config.internalBaseUrl, config.realm)}/protocol/openid-connect/token`
-
+  
   const response = await fetchKeycloakWithTimeout(tokenEndpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
       Accept: "application/json",
     },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      client_id: config.clientId,
-      client_secret: config.clientSecret,
-      code,
-      code_verifier: codeVerifier,
-      redirect_uri: redirectUri,
-    }),
   })
 
   if (!response.ok) {
