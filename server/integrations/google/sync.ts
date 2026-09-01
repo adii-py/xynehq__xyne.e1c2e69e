@@ -60,12 +60,10 @@ import {
   eventFields,
   getAttachments,
   getAttendeesOfEvent,
-  getEventStartTime,
   getJoiningLink,
   getPresentationToBeIngested,
   getSpreadsheet,
   getTextFromEventDescription,
-  getUniqueEmails,
   insertContact,
 } from "@/integrations/google"
 import { parseMail } from "./gmail"
@@ -728,14 +726,17 @@ export const handleGoogleOAuthChanges = async (
   }
 }
 
-const insertEventIntoVespa = async (event: calendar_v3.Schema$Event) => {
+const insertEventIntoVespa = async (
+  event: calendar_v3.Schema$Event,
+  userEmail: string,
+) => {
   const { baseUrl, joiningUrl } = getJoiningLink(event)
-  const { attendeesInfo, attendeesEmails, attendeesNames } =
-    getAttendeesOfEvent(event.attendees ?? [])
+  const { attendeesInfo, attendeesNames } = getAttendeesOfEvent(
+    event.attendees ?? [],
+  )
   const { attachmentsInfo, attachmentFilenames } = getAttachments(
     event.attachments ?? [],
   )
-  const { isDefaultStartTime, startTime } = getEventStartTime(event)
   const eventToBeIngested = {
     docId: event.id ?? "",
     name: event.summary ?? "",
@@ -745,6 +746,7 @@ const insertEventIntoVespa = async (event: calendar_v3.Schema$Event) => {
     location: event.location ?? "",
     createdAt: new Date(event.created!).getTime(),
     updatedAt: new Date(event.updated!).getTime(),
+    email: userEmail,
     app: Apps.GoogleCalendar,
     entity: CalendarEntity.Event,
     creator: {
@@ -757,19 +759,15 @@ const insertEventIntoVespa = async (event: calendar_v3.Schema$Event) => {
     },
     attendees: attendeesInfo,
     attendeesNames: attendeesNames,
-    startTime: startTime,
+    startTime: new Date(event.start?.dateTime!).getTime(),
     endTime: new Date(event.end?.dateTime!).getTime(),
     attachmentFilenames,
     attachments: attachmentsInfo,
     recurrence: event.recurrence ?? [], // Contains recurrence metadata of recurring events like RRULE, etc
     baseUrl,
     joiningLink: joiningUrl,
-    permissions: getUniqueEmails([
-      event.organizer?.email ?? "",
-      ...attendeesEmails,
-    ]),
+    permissions: [event.organizer?.email ?? ""],
     cancelledInstances: [],
-    defaultStartTime: isDefaultStartTime,
   }
 
   await insert(eventToBeIngested, eventSchema)
@@ -911,7 +909,7 @@ const handleGoogleCalendarEventsChanges = async (
             Logger.error(`Event doesn't exist in Vepsa`)
           }
 
-          await insertEventIntoVespa(eventChange)
+          await insertEventIntoVespa(eventChange, userEmail)
 
           if (event) {
             stats.updated += 1
