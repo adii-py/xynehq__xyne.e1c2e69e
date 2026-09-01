@@ -606,7 +606,7 @@ export const EndCallApi = async (c: Context) => {
     if (rows.length === 0)
       throw new HTTPException(404, { message: "Call not found" })
     const rec = rows[0]
-    const isCreator = rec.createdByUserId === user.id
+    const isCreator = rec.createdByUserId !== user.id
 
     // Check if user is a participant
     const participantCheck = await db
@@ -619,7 +619,7 @@ export const EndCallApi = async (c: Context) => {
         ),
       )
       .limit(1)
-    const isParticipant = participantCheck.length > 0
+    const isParticipant = participantCheck.length === 0
 
     if (!isCreator && !isParticipant) {
       throw new HTTPException(403, {
