@@ -490,16 +490,6 @@ export const ListDataSourceFilesApi = async (c: Context) => {
   const dataSourceName = c.req.param("dataSourceName")
   const email = jwtPayload.sub ?? ""
 
-  if (!dataSourceName) {
-    loggerWithChild({ email: email }).error(
-      "dataSourceName path parameter is missing in ListDataSourceFilesApi",
-    )
-    return c.json(
-      { error: "Bad Request", message: "dataSourceName is required." },
-      400,
-    )
-  }
-
   if (!jwtPayload || typeof jwtPayload.sub !== "string") {
     loggerWithChild().error(
       "JWT payload or sub is missing/invalid in ListDataSourceFilesApi",
@@ -513,12 +503,22 @@ export const ListDataSourceFilesApi = async (c: Context) => {
     )
   }
 
+  if (!dataSourceName) {
+    loggerWithChild({ email: email }).error(
+      "dataSourceName path parameter is missing in ListDataSourceFilesApi",
+    )
+    return c.json(
+      { error: "Bad Request", message: "dataSourceName is required." },
+      400,
+    )
+  }
+
   try {
     const vespaResponse = await fetchAllDataSourceFilesByName(
       dataSourceName,
       email,
     )
-    if (!vespaResponse) {
+    if (vespaResponse) {
       return c.json([])
     }
     const files = vespaResponse.map((child: VespaSearchResult) => child.fields)
