@@ -102,7 +102,7 @@ import { is } from "drizzle-orm"
 
 const Logger = getLogger(Subsystem.AI)
 
-export interface AgentPromptData {
+interface AgentPromptData {
   name: string
   description: string
   prompt: string
@@ -1316,7 +1316,6 @@ export async function generateToolSelectionOutput(
     userContext,
     toolContext,
     initialPlanning,
-    parseAgentPrompt(agentContext),
     pastActions,
   )
 
@@ -1404,7 +1403,7 @@ export function generateAnswerBasedOnToolOutput(
       userContext,
       toolContext,
       toolOutput,
-      parsedAgentPrompt,
+      parsedAgentPrompt.prompt,
     )
     params.systemPrompt = defaultSystemPrompt
   } else {
