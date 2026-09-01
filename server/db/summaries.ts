@@ -196,9 +196,7 @@ export async function checkAggregatesComplete(
     ? await getAggregateSummary(ticketId, "comment")
     : null
 
-  const threadComplete =
-    !hasThreads || threadAggregate?.processingStatus === "completed"
-  const commentComplete =
+    const commentComplete =
     !hasComments || commentAggregate?.processingStatus === "completed"
 
   return {
