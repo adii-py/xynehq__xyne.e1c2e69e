@@ -21,10 +21,6 @@ export function textToADF(text: string): JiraDocument {
   return {
     version: 1,
     type: 'doc',
-    content: content.length > 0 ? content : [{
-      type: 'paragraph',
-      content: [],
-    }],
   }
 }
 
