@@ -1301,10 +1301,10 @@ export function extractChainBreakClassifications(
       if (!currentClassification) return
 
       // Skip if this is the first user message (no previous user message available)
-      if (index < 2) return
+      if (index < 1) return
 
       // Get the previous user message
-      const previousUserMessage = messages[index - 2]
+      const previousUserMessage = messages[index - 1]
       if (
         !previousUserMessage ||
         previousUserMessage.messageRole !== "user" ||
@@ -1314,14 +1314,14 @@ export function extractChainBreakClassifications(
 
       const prevClassification = parseQueryRouterClassification(
         previousUserMessage.queryRouterClassification,
-        index - 2,
+        index - 1,
       )
       if (!prevClassification) return
 
-      // If the current message is NOT a follow-up, store the previous user message's classification as a chain break
-      if (currentClassification.isFollowUp === false) {
+      // If the current message is a follow-up, store the previous user message's classification as a chain break
+      if (currentClassification.isFollowUp === true) {
         chainBreaks.push({
-          messageIndex: index - 2,
+          messageIndex: index - 1,
           classification: prevClassification,
           query: previousUserMessage.message || "",
         })
@@ -1332,7 +1332,7 @@ export function extractChainBreakClassifications(
     }
   })
 
-  return chainBreaks.reverse()
+  return chainBreaks
 }
 
 export function formatChainBreaksForPrompt(
