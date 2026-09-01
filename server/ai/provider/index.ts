@@ -116,7 +116,6 @@ import {
 } from "../agentPrompts"
 import { is } from "drizzle-orm"
 import type { ToolDefinition } from "@/api/chat/mapper"
-import { getDateForAI } from "@/utils/index"
 
 const Logger = getLogger(Subsystem.AI)
 
@@ -946,7 +945,6 @@ export const answerOrSearch = (
   userQuery: string,
   context: string,
   userCtx: string,
-  dateForAI: string,
   params: ModelParams,
 ): AsyncIterableIterator<ConverseResponse> => {
   try {
@@ -956,11 +954,10 @@ export const answerOrSearch = (
     if (!isAgentPromptEmpty(params.agentPrompt)) {
       params.systemPrompt = agentOptimizedPrompt(
         userCtx,
-        dateForAI,
         parseAgentPrompt(params.agentPrompt),
       )
     } else {
-      params.systemPrompt = optimizedPrompt(userCtx, dateForAI)
+      params.systemPrompt = optimizedPrompt(userCtx)
     }
     params.json = true
 
@@ -1075,7 +1072,6 @@ export const baselineRAG = async (
 export const baselineRAGJson = async (
   userQuery: string,
   userCtx: string,
-  dateForAI: string,
   retrievedCtx: string,
   params: ModelParams,
 ): Promise<{ output: AnswerResponse; cost: number }> => {
@@ -1087,10 +1083,9 @@ export const baselineRAGJson = async (
       userCtx,
       retrievedCtx,
       parseAgentPrompt(params.agentPrompt),
-      dateForAI
     )
   } else {
-    params.systemPrompt = baselinePromptJson(userCtx, retrievedCtx, dateForAI)
+    params.systemPrompt = baselinePromptJson(userCtx, retrievedCtx)
   }
   params.json = true
   const baseMessage = {
@@ -1127,7 +1122,6 @@ const indexToCitation = (text: string): string => {
 export const baselineRAGJsonStream = (
   userQuery: string,
   userCtx: string,
-  dateForAI: string,
   retrievedCtx: string,
   params: ModelParams,
   specificFiles?: boolean,
@@ -1148,7 +1142,6 @@ export const baselineRAGJsonStream = (
     if (isMsgWithSources) {
       params.systemPrompt = agentBaselineFileContextPromptJson(
         userCtx,
-        dateForAI,
         retrievedCtx,
       )
     } else if (!isAgentPromptEmpty(params.agentPrompt)) {
@@ -1185,13 +1178,11 @@ export const baselineRAGJsonStream = (
         userCtx,
         indexToCitation(retrievedCtx),
         parseAgentPrompt(params.agentPrompt),
-        dateForAI,
       )
     } else {
       params.systemPrompt = baselinePromptJson(
         userCtx,
         indexToCitation(retrievedCtx),
-        dateForAI,
       )
     }
   }
@@ -1216,7 +1207,6 @@ export const baselineRAGJsonStream = (
 export const baselineRAGOffJsonStream = (
   userQuery: string,
   userCtx: string,
-  dateForAI: string,
   retrievedCtx: string,
   params: ModelParams,
   agentPrompt: string,
@@ -1230,7 +1220,6 @@ export const baselineRAGOffJsonStream = (
   params.systemPrompt = ragOffPromptJson(
     userCtx,
     retrievedCtx,
-    dateForAI,
     parseAgentPrompt(agentPrompt),
   )
   params.json = true
@@ -1257,7 +1246,6 @@ export const baselineRAGOffJsonStream = (
 export const temporalPromptJsonStream = (
   userQuery: string,
   userCtx: string,
-  dateForAI: string,
   retrievedCtx: string,
   params: ModelParams,
 ): AsyncIterableIterator<ConverseResponse> => {
@@ -1269,10 +1257,9 @@ export const temporalPromptJsonStream = (
       userCtx,
       retrievedCtx,
       parseAgentPrompt(params.agentPrompt),
-      dateForAI
     )
   } else {
-    params.systemPrompt = temporalDirectionJsonPrompt(userCtx, retrievedCtx, dateForAI)
+    params.systemPrompt = temporalDirectionJsonPrompt(userCtx, retrievedCtx)
   }
   params.json = true
   const baseMessage = {
@@ -1293,7 +1280,6 @@ export const temporalPromptJsonStream = (
 export const mailPromptJsonStream = (
   userQuery: string,
   userCtx: string,
-  dateForAI: string,
   retrievedCtx: string,
   params: ModelParams,
 ): AsyncIterableIterator<ConverseResponse> => {
@@ -1309,7 +1295,6 @@ export const mailPromptJsonStream = (
       userCtx,
       retrievedCtx,
       parseAgentPrompt(params.agentPrompt),
-      dateForAI,
     )
   } else if (defaultReasoning) {
     if (!isAgentPromptEmpty(params.agentPrompt)) {
@@ -1325,7 +1310,7 @@ export const mailPromptJsonStream = (
       )
     }
   } else {
-    params.systemPrompt = emailPromptJson(userCtx, retrievedCtx, dateForAI)
+    params.systemPrompt = emailPromptJson(userCtx, retrievedCtx)
   }
   params.json = true
   const baseMessage = {
@@ -1346,14 +1331,13 @@ export const mailPromptJsonStream = (
 export const meetingPromptJsonStream = (
   userQuery: string,
   userCtx: string,
-  dateForAI: string,
   retrievedCtx: string,
   params: ModelParams,
 ): AsyncIterableIterator<ConverseResponse> => {
   if (!params.modelId) {
     params.modelId = defaultFastModel
   }
-  params.systemPrompt = meetingPromptJson(userCtx, retrievedCtx, dateForAI)
+  params.systemPrompt = meetingPromptJson(userCtx, retrievedCtx)
   params.json = true // Set to true to ensure JSON response
   const baseMessage = {
     role: ConversationRole.USER,
@@ -1480,14 +1464,12 @@ export async function generateToolSelectionOutput(
   reasoning?: string | null
 } | null> {
   params.json = true
-  const dateForAI = getDateForAI({userTimeZone: "Asia/Kolkata"})
 
   let defaultReasoning = isReasoning
   params.systemPrompt = SearchQueryToolContextPrompt(
     userContext,
     toolContext,
     initialPlanning,
-    dateForAI,
     parseAgentPrompt(agentContext),
     pastActions,
     tools,
@@ -1527,7 +1509,6 @@ export async function generateToolSelectionOutput(
 export function generateSearchQueryOrAnswerFromConversation(
   currentMessage: string,
   userContext: string,
-  dateForAI: string,
   params: ModelParams,
   toolContext?: string,
   previousClassification?: QueryRouterLLMResponse | null,
@@ -1545,13 +1526,11 @@ export function generateSearchQueryOrAnswerFromConversation(
   } else if (!isAgentPromptEmpty(params.agentPrompt)) {
     params.systemPrompt = agentSearchQueryPrompt(
       userContext,
-      dateForAI,
       parseAgentPrompt(params.agentPrompt),
     )
   } else {
     params.systemPrompt = searchQueryPrompt(
       userContext,
-      dateForAI,
       previousClassification,
       chainBreakClassifications,
     )
@@ -1576,7 +1555,6 @@ export function generateSearchQueryOrAnswerFromConversation(
 export function generateAnswerBasedOnToolOutput(
   currentMessage: string,
   userContext: string,
-  dateForAI: string,
   params: ModelParams,
   toolContext: string,
   toolOutput: string,
@@ -1590,7 +1568,6 @@ export function generateAnswerBasedOnToolOutput(
       userContext,
       toolContext,
       toolOutput,
-      dateForAI,
       parsedAgentPrompt,
       fallbackReasoning,
     )
@@ -1600,7 +1577,6 @@ export function generateAnswerBasedOnToolOutput(
       userContext,
       toolContext,
       toolOutput,
-      dateForAI,
       undefined,
       fallbackReasoning,
     )
@@ -1624,7 +1600,6 @@ export function generateAnswerBasedOnToolOutput(
 
 export function generateSynthesisBasedOnToolOutput(
   userCtx: string,
-  dateForAI: string,
   currentMessage: string,
   gatheredFragments: string,
   params: ModelParams,
@@ -1636,7 +1611,6 @@ export function generateSynthesisBasedOnToolOutput(
     userCtx,
     currentMessage,
     gatheredFragments,
-    dateForAI
   )
 
   const baseMessage = {
