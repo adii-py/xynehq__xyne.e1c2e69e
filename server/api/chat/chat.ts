@@ -6760,12 +6760,7 @@ export const MessageRetryApi = async (c: Context) => {
     const ctx = userContext(userAndWorkspace)
     const userTimezone = user?.timeZone || "Asia/Kolkata"
     const dateForAI = getDateForAI({ userTimeZone: userTimezone })
-    const userMetadata: UserMetadataType = {
-      userTimezone,
-      dateForAI,
-      userId: user.id,
-      workspaceId: workspace.id,
-    }
+    const userMetadata = { userTimezone, dateForAI }
 
     // Extract sources from search parameters
     const kbItems = c.req.query("selectedKbItems")
