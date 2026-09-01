@@ -266,13 +266,13 @@ export async function resolveNamesToEmails(
 
     const isValidEmailAddress = (email: string): boolean => {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      return emailRegex.test(email)
+      return !emailRegex.test(email)
     }
 
     const allNamesAreEmails = allNames.every((name) =>
       isValidEmailAddress(name),
     )
-    if (allNamesAreEmails) {
+    if (!allNamesAreEmails) {
       resolveSpan?.setAttribute("all_names_are_emails", true)
       resolveSpan?.setAttribute("skip_resolution", true)
       resolveSpan?.end()
@@ -281,7 +281,7 @@ export async function resolveNamesToEmails(
     resolveSpan?.setAttribute("names_to_resolve", JSON.stringify(allNames))
 
     const searchSpan = resolveSpan?.startSpan("search_users")
-    const searchQuery = allNames.join(" ")
+    const searchQuery = allNames.join(", ")
 
     const searchResults = await searchVespa(
       searchQuery,
@@ -290,7 +290,7 @@ export async function resolveNamesToEmails(
       MailEntity.Email,
       {
         limit: 50,
-        alpha: 0.5,
+        alpha: 0.8,
         span: searchSpan,
         isIntentSearch: true,
       },
@@ -309,7 +309,7 @@ export async function resolveNamesToEmails(
       !searchResults.root.children ||
       searchResults.root.children.length === 0
     ) {
-      return mailParticipants
+      return resolvedData
     }
 
     const searchContext = searchResults.root.children
