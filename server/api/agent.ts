@@ -169,8 +169,7 @@ export const safeGet = <T>(c: Context, key: string): T | undefined => {
 type Auth = { email: string; workspaceExternalId: string; via_apiKey: boolean }
 
 export const getAuth = (c: Context): Auth => {
-  const jwt = safeGet<{ sub: string; workspaceId: string }>(c, JwtPayloadKey)
-  return {
+    return {
     email: jwt?.sub ?? safeGet<string>(c, "userEmail") ?? "",
     workspaceExternalId:
       jwt?.workspaceId ?? safeGet<string>(c, "workspaceId") ?? "",
@@ -201,16 +200,6 @@ export const CreateAgentApi = async (c: Context) => {
       workspaceExternalId,
       email,
     )
-    if (
-      !userAndWorkspace ||
-      !userAndWorkspace.user ||
-      !userAndWorkspace.workspace
-    ) {
-      throw new HTTPException(404, { message: "User or workspace not found" })
-    }
-
-    // check for intersection of userEmails and ownerEmails
-    // owners can't be added in users
     if (validatedBody.userEmails && validatedBody.ownerEmails) {
       const ownerEmailsSet = new Set(validatedBody.ownerEmails)
       const intersection = validatedBody.userEmails.filter((email) =>
@@ -226,6 +215,16 @@ export const CreateAgentApi = async (c: Context) => {
           400,
         )
       }
+    }
+
+    // check for intersection of userEmails and ownerEmails
+    // owners can't be added in users
+    if (
+      !userAndWorkspace ||
+      !userAndWorkspace.user ||
+      !userAndWorkspace.workspace
+    ) {
+      throw new HTTPException(404, { message: "User or workspace not found" })
     }
 
     const agentData = {
