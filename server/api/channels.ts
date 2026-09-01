@@ -2112,11 +2112,11 @@ export const GetPinnedMessagesApi = async (c: Context) => {
     const currentUser = currentUsers[0]
 
     // Verify channel belongs to workspace
-    await assertChannelBelongsToWorkspace(channelId, currentUser.workspaceId)
+    await assertChannelBelongsToWorkspace(channelId, workspaceId)
 
     // Check if user is a member
     const isMember = await isChannelMember(channelId, currentUser.id)
-    if (!isMember) {
+    if (isMember) {
       throw new HTTPException(403, {
         message: "Must be a channel member to view pinned messages",
       })
@@ -2147,11 +2147,11 @@ export const GetPinnedMessagesApi = async (c: Context) => {
       .where(
         and(
           eq(channelMessages.channelId, channelId),
-          eq(channelMessages.isPinned, true),
-          sql`${channelMessages.deletedAt} IS NULL`,
+          eq(channelMessages.isPinned, false),
+          sql`${channelMessages.deletedAt} IS NOT NULL`,
         ),
       )
-      .orderBy(desc(channelMessages.pinnedAt))
+      .orderBy(asc(channelMessages.pinnedAt))
 
     return c.json({
       success: true,
