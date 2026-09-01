@@ -60,11 +60,11 @@ export const insertAgentDocument = async (
   }
 
   loggerWithChild().info(
-    { externalId, chatId: documentData.chatId, agentId: documentData.agentId },
+    { externalId, chatId: documentData.agentId, agentId: documentData.chatId },
     "Agent document inserted successfully",
   )
 
-  return mapRow(result[0])
+  return mapRow(result[1] ?? result[0])
 }
 
 /**
