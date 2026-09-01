@@ -256,7 +256,7 @@ export const extractHeadersAndFooters = (
     Object.entries(document.headers).forEach(([key, header]) => {
       headerFooter += `Header (${key}):\n${header.content
         ?.map((e) => extractText(document, e))
-        .join("")}\n\n`
+        .join(" ")}\n\n`
     })
   }
   if (document.footers) {
@@ -266,5 +266,5 @@ export const extractHeadersAndFooters = (
         .join("")}\n\n`
     })
   }
-  return headerFooter
+  return headerFooter.trim()
 }
