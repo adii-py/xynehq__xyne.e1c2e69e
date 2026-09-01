@@ -280,8 +280,7 @@ export function parseAgentAppIntegrations(agentPrompt?: string): {
 } {
   Logger.debug({ agentPrompt }, "Parsing agent prompt for app integrations")
   let agentAppEnums: Apps[] = []
-  let agentSpecificCollectionIds: string[] = []
-  let agentSpecificCollectionFolderIds: string[] = []
+    let agentSpecificCollectionFolderIds: string[] = []
   let agentSpecificCollectionFileIds: string[] = []
   let selectedItem: any = {}
 
@@ -299,16 +298,6 @@ export function parseAgentAppIntegrations(agentPrompt?: string): {
 
   try {
     agentPromptData = JSON.parse(agentPrompt)
-    if (isAppSelectionMap(agentPromptData.appIntegrations)) {
-      const { selectedApps, selectedItems } = parseAppSelections(
-        agentPromptData.appIntegrations,
-      )
-      // agentAppEnums = selectedApps.filter(isValidApp);
-      selectedItem = selectedItems
-      agentAppEnums = [...new Set(selectedApps)]
-      // Handle selectedItems logic...
-    }
-
     if (selectedItem[Apps.KnowledgeBase]) {
       const source = selectedItem[Apps.KnowledgeBase]
       for (const itemId of source) {
@@ -325,6 +314,16 @@ export function parseAgentAppIntegrations(agentPrompt?: string): {
       }
     } else {
       Logger.info("No selected items found ")
+    }
+
+    if (isAppSelectionMap(agentPromptData.appIntegrations)) {
+      const { selectedApps, selectedItems } = parseAppSelections(
+        agentPromptData.appIntegrations,
+      )
+      // agentAppEnums = selectedApps.filter(isValidApp);
+      selectedItem = selectedItems
+      agentAppEnums = [...new Set(selectedApps)]
+      // Handle selectedItems logic...
     }
     Logger.debug({ agentPromptData }, "Parsed agent prompt data")
   } catch (error) {
