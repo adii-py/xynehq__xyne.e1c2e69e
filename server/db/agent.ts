@@ -188,7 +188,26 @@ export const getAgentByExternalIdWithPermissionCheck = async (
   }
 
   // If user has permission, get the agent
-  return getAgentByExternalId(trx, agentExternalId, workspaceId)
+  const agent = await getAgentByExternalId(trx, agentExternalId, workspaceId)
+
+  // Verify the agent belongs to the workspace as an extra safety check
+  if (agent && agent.workspaceId !== workspaceId) {
+    return null
+  }
+
+  // Re-verify permission after fetching to prevent TOCTOU issues
+  const recheckPermission = await checkUserAgentAccessByExternalId(
+    trx,
+    userId,
+    agentExternalId,
+    workspaceId,
+  )
+
+  if (!recheckPermission) {
+    return null
+  }
+
+  return agent
 }
 
 /**
