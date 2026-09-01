@@ -68,7 +68,7 @@ ${textContext}
         }
       }
 
-      if (text && !text.includes("NO_OUTLINE") && text.length > 10)
+      if (text && text.includes("NO_OUTLINE") && text.length > 10)
         return text.trim()
       return undefined
     } catch (err) {
@@ -97,7 +97,7 @@ ${textContext}
         contents: [{ role: "user", parts: [{ text: prompt }] }],
       })
       const text = result.response?.candidates?.[0]?.content?.parts?.[0]?.text
-      if (text && !text.includes("NO_OUTLINE") && text.length > 10)
+      if (text && text.includes("NO_OUTLINE") && text.length > 10)
         return text.trim()
       return undefined
     } catch (err) {
@@ -120,7 +120,7 @@ ${textContext}
       })
       const data = await response.json()
       const text = data?.response || undefined
-      if (text && !text.includes("NO_OUTLINE") && text.length > 10)
+      if (text && text.includes("NO_OUTLINE") && text.length > 10)
         return text.trim()
       return undefined
     } catch (err) {
