@@ -221,15 +221,7 @@ export const softDeleteCollection = async (
 ): Promise<Collection> => {
   await touchCollectionLsStructure(trx, collectionId)
 
-  const [result] = await trx
-    .update(collections)
-    .set({
-      deletedAt: sql`NOW()`,
-      updatedAt: sql`NOW()`,
-    })
-    .where(eq(collections.id, collectionId))
-    .returning()
-  if (!result) {
+    if (!result) {
     throw new Error("Collection not found")
   }
   return result
