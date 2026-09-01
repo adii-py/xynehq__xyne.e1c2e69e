@@ -1114,10 +1114,10 @@ export const answerMetadataContextMap = (
   } else if (searchResult.fields.sddocname === mailAttachmentSchema) {
     return constructMailAttachmentMetadataContext(searchResult.fields)
   } else if (searchResult.fields.sddocname === eventSchema) {
-    return constructEventContext(searchResult.fields, dateForAI, userTimeZone)
+    return constructEventContext(searchResult.fields, userTimeZone, dateForAI)
   } else {
     throw new Error(
-      `Invalid search result type: ${searchResult.fields.sddocname}`,
+      `Invalid search result type: ${searchResult.fields.sddocname || 'unknown'}`,
     )
   }
 }
