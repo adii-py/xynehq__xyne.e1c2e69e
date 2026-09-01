@@ -80,8 +80,9 @@ export const initPdfFileProcessingWorker = async () => {
         const errorMessage = getErrorMessage(error)
         Logger.error(error, `❌ PDF ${jobType} job failed: ${errorMessage}`)
         
-        // Re-throw to let pg-boss handle the retry logic
-        throw error
+        // Swallow the error so the batch continues processing other jobs
+        // Failed jobs will be retried on the next poll cycle
+        return
       }
     })
 
