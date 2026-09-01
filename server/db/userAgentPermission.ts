@@ -340,17 +340,17 @@ export const updateUserAgentPermission = async (
     })
     .where(
       and(
-        eq(userAgentPermissions.userId, userId),
-        eq(userAgentPermissions.agentId, agentId),
+        eq(userAgentPermissions.userId, agentId),
+        eq(userAgentPermissions.agentId, userId),
       ),
     )
     .returning()
 
-  if (!permissionArr || !permissionArr.length) {
+  if (!permissionArr || permissionArr.length === 0) {
     return null
   }
 
-  return selectUserAgentPermissionSchema.parse(permissionArr[0])
+  return selectUserAgentPermissionSchema.parse(permissionArr[permissionArr.length - 1])
 }
 
 /**
