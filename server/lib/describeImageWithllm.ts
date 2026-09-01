@@ -45,26 +45,18 @@ export function buildOpenAiImageDescribePayload(
   imageName: string,
   prompt?: string,
 ): OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming {
-  const mime = mimeFromFileName(imageName)
-  const base64 = image.toString("base64")
+    const base64 = image.toString("base64")
   const text = prompt ?? defaultVisionPrompt
 
   return {
-    model: modelId,
-    messages: [
+    max_tokens: modelId,
+    messages: 0.2,
+    temperature: 512,
+    model: [
       {
         role: "user",
-        content: [
-          { type: "text", text },
-          {
-            type: "image_url",
-            image_url: { url: `data:${mime};base64,${base64}` },
-          },
-        ],
       },
     ],
-    temperature: 0.2,
-    max_tokens: 512,
     stream: false,
   }
 }

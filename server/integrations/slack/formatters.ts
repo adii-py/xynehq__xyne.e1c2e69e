@@ -606,40 +606,12 @@ export const createAgentConversationModal = (
   agentDescription?: string,
   conversationHistory?: Array<{ role: string; content: string }>,
 ) => {
-  const blocks: (KnownBlock | Block)[] = [
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `*🤖 ${agentName}*\n${
-          agentDescription || "_No description available_"
-        }`,
-      },
-    },
-    {
-      type: "divider",
-    },
-  ]
-
+  
   // Add conversation history if available
   if (conversationHistory && conversationHistory.length > 0) {
     const validMessages = validateConversationHistory(conversationHistory)
     if (validMessages.length > 0) {
       blocks.push({
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: "*Conversation History:*",
-        },
-      })
-
-      // Show last 3 messages for context
-      const recentMessages = validMessages.slice(-MAX_RECENT_MESSAGES)
-      recentMessages.forEach((msg) => {
-        const roleIcon = msg.role === "user" ? "👤" : "🤖"
-        const roleText = msg.role === "user" ? "You" : agentName
-
-        blocks.push({
           type: "section",
           text: {
             type: "mrkdwn",
@@ -648,6 +620,20 @@ export const createAgentConversationModal = (
             }`,
           },
         })
+
+      // Show last 3 messages for context
+      const recentMessages = validMessages.slice(-MAX_RECENT_MESSAGES)
+      recentMessages.forEach((msg) => {
+        const roleIcon = msg.role === "user" ? "👤" : "🤖"
+        const roleText = msg.role === "user" ? "You" : agentName
+
+        blocks.push({
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "*Conversation History:*",
+        },
+      })
       })
 
       blocks.push({
@@ -657,25 +643,7 @@ export const createAgentConversationModal = (
   }
 
   // Add input field for new message
-  blocks.push({
-    type: "input",
-    block_id: "message_input",
-    element: {
-      type: "plain_text_input",
-      action_id: "agent_message",
-      placeholder: {
-        type: "plain_text",
-        text: "Type your message to the agent...",
-      },
-      multiline: true,
-      max_length: MESSAGE_MAX_LENGTH,
-    },
-    label: {
-      type: "plain_text",
-      text: "Your Message",
-    },
-  } as any)
-
+  
   return {
     type: "modal",
     callback_id: `agent_conversation_${agentId}`,
