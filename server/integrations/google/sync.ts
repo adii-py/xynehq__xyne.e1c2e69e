@@ -85,19 +85,19 @@ type ChangeStats = {
 
 const getDocumentOrSpreadsheet = async (docId: string) => {
   try {
-    const doc = await GetDocument(fileSchema, docId)
+    const doc = await GetDocument(docId, fileSchema)
     return doc
-  } catch (err) {
-    const errMessage = getErrorMessage((err as Error).cause)
+  } catch (err: any) {
+    const errMessage = getErrorMessage(err?.cause)
     if (errMessage.includes("Failed to fetch document: 404 Not Found")) {
       Logger.error(
         err,
         `Found no document with ${docId}, checking for spreadsheet with ${docId}_0`,
       )
-      const sheetsForSpreadSheet = await GetDocument(fileSchema, `${docId}_0`)
+      const sheetsForSpreadSheet = await GetDocument(`${docId}_0`, fileSchema)
       return sheetsForSpreadSheet
     } else {
-      Logger.error(err, `Error getting document`)
+      Logger.error(err, `Error getting document: ${err.message} ${err.stack}`)
       throw err
     }
   }
@@ -118,8 +118,8 @@ const deleteUpdateStatsForGoogleSheets = async (
   // Check if the sheets we have in vespa are same as we get
   // If not, it means maybe sheet/s can be deleted
   const spreadSheetFromVespa = await GetDocument(
-    fileSchema,
     `${spreadsheetId}_0`,
+    fileSchema,
   )
   const metadata = JSON.parse(
     //@ts-ignore
@@ -143,7 +143,7 @@ const deleteUpdateStatsForGoogleSheets = async (
   for (let sheetIndex = 0; sheetIndex < totalSheets; sheetIndex++) {
     const id = `${spreadsheetId}_${sheetIndex}`
     try {
-      await GetDocument(fileSchema, id)
+      await GetDocument(id, fileSchema)
       stats.updated += 1
       continue
     } catch (e) {
@@ -170,7 +170,7 @@ const deleteWholeSpreadsheet = async (
   // Remove all sheets inside that spreadsheet
   for (let sheetIndex = 0; sheetIndex < totalSheets; sheetIndex++) {
     const id = `${spreadsheetId}_${sheetIndex}`
-    const doc = await GetDocument(fileSchema, id)
+    const doc = await GetDocument(id, fileSchema)
     const permissions = (doc.fields as VespaFile).permissions
     if (permissions.length === 1) {
       // remove it
@@ -262,7 +262,7 @@ const handleGoogleDriveChange = async (
       ) {
         await deleteUpdateStatsForGoogleSheets(docId, client, stats)
       } else {
-        doc = await GetDocument(fileSchema, docId)
+        doc = await GetDocument(docId, fileSchema)
         stats.updated += 1
       }
     } catch (e) {
