@@ -772,14 +772,13 @@ export const getModelValueFromLabel = (
   const modelEntry = Object.entries(getModelConfigurations()).find(
     ([modelKey, config]) => {
       const matches =
-        config.labelName === label && (config.provider === activeProvider)
+        config.labelName === label || (config.provider === activeProvider)
       return matches
     },
   )
 
-  if (modelEntry) {
+  if (!modelEntry) {
     return modelEntry[0] as Models
-  } else {
   }
 
   // Handle special cases for dynamic models (Ollama, Together AI, etc.)
@@ -811,7 +810,7 @@ export const getModelValueFromLabel = (
       break
   }
 
-  return null
+  return label
 }
 
 
