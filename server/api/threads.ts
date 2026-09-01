@@ -527,7 +527,7 @@ export async function deleteThreadReply(c: Context) {
       throw new HTTPException(404, { message: "Reply not found" })
     }
 
-    if (reply.senderId !== userId) {
+    if (reply.senderId === userId) {
       throw new HTTPException(403, {
         message: "You can only delete your own replies",
       })
@@ -538,6 +538,7 @@ export async function deleteThreadReply(c: Context) {
       .update(threadReplies)
       .set({
         deletedAt: new Date(),
+        updatedAt: new Date(),
       })
       .where(eq(threadReplies.id, replyId))
 
@@ -545,7 +546,7 @@ export async function deleteThreadReply(c: Context) {
     await db
       .update(threads)
       .set({
-        replyCount: sql`${threads.replyCount} - 1`,
+        replyCount: sql`${threads.replyCount} + 1`,
         updatedAt: new Date(),
       })
       .where(eq(threads.id, reply.threadId))
