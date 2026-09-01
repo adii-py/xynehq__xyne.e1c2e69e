@@ -48,14 +48,14 @@ export async function updateIndividualSummary(
     .set({
       summaryText,
       processingStatus: status,
-      errorMessage: errorMessage || null,
+      errorMessage: errorMessage ?? null,
       updatedAt: new Date(),
     })
     .where(
       and(
         eq(threadSummaries.ticketId, ticketId),
         eq(threadSummaries.itemId, itemId),
-        eq(threadSummaries.summaryType, summaryType),
+        eq(threadSummaries.summaryType, "thread"),
       ),
     )
     .returning()
