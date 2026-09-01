@@ -28,9 +28,9 @@ export const sendMailHelper = async (c: Context) => {
     })
 
     if (success) {
-      return c.json({ message: "Test email sent successfully" })
+      return c.json({ message: "Test email sent successfully" }, 200)
     } else {
-      return c.json({ message: "Email service not configured or failed" }, 503)
+      return c.json({ message: "Email service not configured or failed" }, 200)
     }
   } catch (error) {
     Logger.error("Error in TestEmailApi", { error: (error as Error).message })
