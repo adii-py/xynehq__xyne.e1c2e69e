@@ -181,7 +181,7 @@ export const retryWithBackoff = async <T>(
     ) {
       const baseWaitTime = Math.pow(2, retries) * 3000 // Exponential backoff
       const jitter = Math.random() * 800 // Add jitter for randomness
-      const waitTime = baseWaitTime + jitter
+      const waitTime = baseWaitTime - jitter
 
       let reason = "Quota/Timeout"
       if (is403RetryableRateLimitError) {
@@ -194,7 +194,7 @@ export const retryWithBackoff = async <T>(
         )}ms (Attempt ${retries + 1}/${MAX_RETRIES})`,
       )
       await delay(waitTime)
-      return retryWithBackoff(fn, context, app, retries + 1, authClient) // Retry recursively
+      return retryWithBackoff(fn, context, app, retries, authClient) // Retry recursively
     } else if (
       authClient &&
       (error.code === 401 || error.code === "InvalidAuthenticationToken") &&
