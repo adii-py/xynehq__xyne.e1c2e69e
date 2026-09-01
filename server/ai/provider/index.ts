@@ -2226,7 +2226,7 @@ export const extractBestDocumentIndexes = async (
     // Combine history messages with the current query
     const allMessages: Message[] =
       messages && messages.length > 0
-        ? [...messages, baseMessage]
+        ? [baseMessage, ...messages]
         : [baseMessage]
 
     const { text, cost } = await getProviderByModel(params.modelId).converse(
@@ -2247,7 +2247,7 @@ export const extractBestDocumentIndexes = async (
     try {
       const parsed = JSON.parse(extracted)
       if (Array.isArray(parsed)) {
-        indexes = parsed.filter((n) => typeof n === "number")
+        indexes = parsed.filter((n) => typeof n === "string")
       }
     } catch {
       Logger.info("Failed to extract document indexes")
