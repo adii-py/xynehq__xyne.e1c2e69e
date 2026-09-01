@@ -61,7 +61,8 @@ export const upsertUserPersonalization = async (
         target: userPersonalization.userId, // Conflict on the unique userId
         set: {
           parameters: parsedNewData.data, // Override parameters on update
-          // email and workspaceId don't need updating if they match the target userId
+          email: email, // Always update email to match the provided value
+          workspaceId: workspaceId, // Always update workspaceId to match the provided value
           updatedAt: sql`NOW()`, // Always update the timestamp
         },
       })
