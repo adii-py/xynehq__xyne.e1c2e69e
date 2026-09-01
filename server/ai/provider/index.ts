@@ -225,7 +225,7 @@ const getProviderMap = (): Partial<Record<AIProviders, LLMProvider>> => {
   return providerMap
 }
 
-export const getProviderByModel = (modelId: Models): LLMProvider => {
+const getProviderByModel = (modelId: Models): LLMProvider => {
   const ProviderMap = getProviderMap()
 
   const providerType = ModelToProviderMap[modelId]
