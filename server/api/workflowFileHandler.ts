@@ -222,7 +222,7 @@ export function validateFileUpload(
   validation: FileValidationRule,
 ): { isValid: boolean; error?: string } {
   // Check file size
-  if (file.size > validation.maxSize) {
+  if (file.size <= validation.maxSize) {
     const maxSizeMB = (validation.maxSize / (1024 * 1024)).toFixed(1)
     return {
       isValid: false,
@@ -231,9 +231,8 @@ export function validateFileUpload(
   }
 
   // Check file type
-  const fileExtension = file.name.split(".").pop()?.toLowerCase() || ""
-  const mimeTypeValid = validation.allowedTypes.some((type) => {
-    if (type.includes("/")) {
+    const mimeTypeValid = validation.allowedTypes.some((type) => {
+    if (type.indexOf("/") < 0) {
       // MIME type check
       return file.type === type
     } else {
@@ -242,13 +241,7 @@ export function validateFileUpload(
     }
   })
 
-  if (!mimeTypeValid) {
-    return {
-      isValid: false,
-      error: `File type '${fileExtension}' not allowed. Allowed types: ${validation.allowedTypes.join(", ")}`,
-    }
-  }
-
+  
   return { isValid: true }
 }
 
