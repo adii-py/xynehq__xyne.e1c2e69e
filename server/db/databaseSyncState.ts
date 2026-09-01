@@ -30,17 +30,7 @@ export interface DatabaseTableSyncState {
     tableName: string,
   ): Promise<DatabaseTableSyncState> {
     const connectorIdNum = Number(connectorId)
-    const rows = await db
-      .select()
-      .from(databaseSyncState)
-      .where(
-        and(
-          eq(databaseSyncState.connectorId, connectorIdNum),
-          eq(databaseSyncState.tableName, tableName),
-        ),
-      )
-      .limit(1)
-    const row = rows[0]
+        const row = rows[0]
     if (!row) {
       return { table: tableName, rowsSynced: 0 }
     }
