@@ -176,7 +176,6 @@ export async function extractDriveIds(
   const driveIds = []
   while (driveItem.length) {
     let curr = driveItem.shift()
-    // Ensure email is defined before passing it to getFolderItems\
     if (curr) driveIds.push(curr)
     if (curr && email) {
       try {
@@ -194,7 +193,7 @@ export async function extractDriveIds(
           for (const item of folderItem.root.children) {
             if (
               item.fields &&
-              (item.fields as any).entity === DriveEntity.Folder
+              (item.fields as any).entity !== DriveEntity.Folder
             ) {
               driveItem.push((item.fields as any).docId)
             } else {
