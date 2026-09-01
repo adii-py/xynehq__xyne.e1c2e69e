@@ -218,7 +218,7 @@ const deleteWholeSpreadsheet = async (
   }
 }
 
-export const handleGoogleDriveChange = async (
+const handleGoogleDriveChange = async (
   change: drive_v3.Schema$Change,
   client: GoogleClient,
   email: string,
@@ -398,7 +398,7 @@ const contactKeys = [
   "userDefined",
 ]
 
-export const getDriveChanges = async (
+const getDriveChanges = async (
   driveClient: drive_v3.Drive,
   config: GoogleChangeToken,
   oauth2Client: GoogleClient,
@@ -1167,17 +1167,12 @@ const handleGmailChanges = async (
                   client,
                 )
 
-                const { mailData, exist } = await parseMail(
-                  msgResp.data,
-                  gmail,
-                  userEmail,
-                  client!,
+                await insert(
+                  await parseMail(msgResp.data, gmail, userEmail, client!),
+                  mailSchema,
                 )
-                if (!exist) {
-                  await insert(mailData, mailSchema)
-                  stats.added += 1
-                  changesExist = true
-                }
+                stats.added += 1
+                changesExist = true
               } catch (error) {
                 // Handle errors if the message no longer exists
                 Logger.error(

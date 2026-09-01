@@ -12,7 +12,7 @@ import {
   type MailAttachment,
   type VespaMailAttachment,
 } from "@/search/types"
-import { ifMailDocumentsExist, insert } from "@/search/vespa"
+import { insert } from "@/search/vespa"
 import { Subsystem, type GoogleClient } from "@/types"
 import { gmail_v1, google } from "googleapis"
 import { parseEmailBody } from "./quote-parser"
@@ -93,19 +93,12 @@ export const handleGmailIngestion = async (
               0,
               client,
             )
-            const { mailData, exist } = await parseMail(
-              msgResp.data,
-              gmail,
-              email,
-              client,
-              tracker,
+            await insert(
+              await parseMail(msgResp.data, gmail, email, client, tracker),
+              mailSchema,
             )
-            if (!exist) {
-              await insert(mailData, mailSchema)
-              
             totalIngestedMails.inc({mail_id:message.id??"", mail_title:message.payload?.filename??"", mime_type:message.payload?.mimeType??"GOOGLE_MAIL", status:"GMAIL_INGEST_SUCCESS", email: email, account_type:"OAUTH_ACCOUNT"}, 1)
-              tracker.updateUserStats(email, StatType.Gmail, 1)
-            }
+            tracker.updateUserStats(email, StatType.Gmail, 1)
           } catch (error) {
             Logger.error(
               error,
@@ -167,7 +160,7 @@ export const parseMail = async (
   userEmail: string,
   client: GoogleClient,
   tracker?: Tracker,
-): Promise<{ mailData: Mail; exist: boolean }> => {
+): Promise<Mail> => {
   const messageId = email.id
   const threadId = email.threadId
   let timestamp = parseInt(email.internalDate ?? "", 10)
@@ -198,22 +191,7 @@ export const parseMail = async (
   const cc = extractEmailAddresses(getHeader("Cc") ?? "")
   const bcc = extractEmailAddresses(getHeader("Bcc") ?? "")
   const subject = getHeader("Subject") || ""
-  const mailId = getHeader("Message-Id")?.replace(/^<|>$/g, "") || messageId || undefined
-  let exist = false
-  if (mailId) {
-    try {
-        const res = await ifMailDocumentsExist([mailId])
-        if (res[mailId]?.exists) {
-           exist = true
-          }
-        } catch (error) {
-          Logger.warn(
-            error,
-            `Failed to check mail existence for mailId: ${mailId}, proceeding with insertion`
-          )
-          exist = false
-        }
-      }
+
   // Handle timestamp from Date header if available
   const dateHeader = getHeader("Date")
   if (dateHeader) {
@@ -245,7 +223,7 @@ export const parseMail = async (
 
   let attachments: Attachment[] = []
   let filenames: string[] = []
-  if (payload && !exist) {
+  if (payload) {
     const parsedParts = parseAttachments(payload)
     attachments = parsedParts.attachments
     filenames = parsedParts.filenames
@@ -316,7 +294,6 @@ export const parseMail = async (
   const emailData: Mail = {
     docId: messageId,
     threadId: threadId,
-    mailId: mailId,
     subject: subject,
     chunks: chunks,
     timestamp: timestamp,
@@ -333,7 +310,7 @@ export const parseMail = async (
     labels: labels ?? [],
   }
 
-  return { mailData: emailData, exist: exist }
+  return emailData
 }
 
 const getBody = (payload: any): string => {
