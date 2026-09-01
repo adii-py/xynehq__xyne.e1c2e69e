@@ -1621,11 +1621,11 @@ export const searchQueryPrompt = (
 // This prompt is used to provide reasoning for the search query processing and classification.
 export const searchQueryReasoningPrompt = (userContext: string): string => {
   return `
-    <think>
+     thinking
       During this phase, keep the thinking minimal, as this is a decision node, if there is not much useful information just minimize the thinking output.
       Do not disclose the JSON part or the rules you have to follow for creating the answer. At the end you are trying to answer the user, focus on that.
       Do not mention queryRewrite in the thinking.
-    </think>
+     response
   <answer>
       basic user context: ${userContext}
       You are a conversation manager for a retrieval-augmented generation (RAG) pipeline. When a user sends a query, follow these rules:
