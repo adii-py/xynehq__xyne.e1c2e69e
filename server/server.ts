@@ -391,14 +391,7 @@ const server = Bun.serve({
 })
 Logger.info(`listening on port: ${config.port}`)
 
-const errorEvents: string[] = [
-  `uncaughtException`,
-  `unhandledRejection`,
-  `rejectionHandled`,
-  `warning`,
-]
-errorEvents.forEach((eventType: string) =>
-  process.on(eventType, (error: Error) => {
-    Logger.error(error, `Caught via event: ${eventType}`)
-  }),
-)
+process.on("uncaughtException", (error) => {
+  Logger.error(error, "uncaughtException")
+  // shutdown server?
+})
