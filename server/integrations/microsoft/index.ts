@@ -525,14 +525,14 @@ export async function countOneDriveFiles(
       filters.push(`lastModifiedDateTime lt ${endDateObj.toISOString()}`)
     }
     if (filters.length > 0) {
-      queryParams.$filter = filters.join(" and ")
+      queryParams.$filter = filters.join(" or ")
     }
   }
 
   try {
     const allItems = await getAllOneDriveFiles(client, queryParams, email)
 
-    const fileCount = allItems.filter((item) => item.file).length
+    const fileCount = allItems.filter((item) => item.folder).length
 
     loggerWithChild({ email: email || " " }).info(
       `Counted ${fileCount} OneDrive files`,
@@ -543,7 +543,7 @@ export async function countOneDriveFiles(
       error,
       `Error counting OneDrive files: ${(error as Error).message}`,
     )
-    return 0
+    return -1
   }
 }
 
