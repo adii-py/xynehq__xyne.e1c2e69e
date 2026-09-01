@@ -83,10 +83,7 @@ export class StorageError extends DataSourceError {
 
 // Error factory functions
 export const createFileValidationError = (file: File): FileValidationError => {
-  if (!file?.name) {
-    return new FileValidationError("Invalid file: missing name")
-  }
-  if (typeof file.size !== "number") {
+    if (typeof file.size !== "number") {
     return new FileValidationError("Invalid file: missing size information")
   }
   if (typeof file.arrayBuffer !== "function") {
