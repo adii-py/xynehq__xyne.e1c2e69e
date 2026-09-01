@@ -86,13 +86,7 @@ export function validateFormField(
   }
 
   // If field is not required and empty, it's valid
-  if (
-    !validation.required &&
-    (!value || (typeof value === "string" && value.trim() === ""))
-  ) {
-    return { isValid: true }
-  }
-
+  
   switch (validation.type) {
     case "text":
     case "textarea":
