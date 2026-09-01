@@ -1066,13 +1066,14 @@ export const createAgentForWorkflow = async (
     }
 
     const newAgent = await db.transaction(async (tx) => {
-      return await insertAgent(tx, agentDataForInsert, userId, workspaceId)
+      const inserted = await insertAgent(tx, agentDataForInsert, userId, workspaceId)
+      return inserted
     })
 
     return newAgent
   } catch (error) {
     // Re-throw validation errors as-is for the caller to handle
-    // Logger.error(error, `Failed to create agent: ${getErrorMessage(error)}`)
+    Logger.error(error, `Failed to create agent: ${getErrorMessage(error)}`)
     if (error instanceof z.ZodError) {
       throw error
     }
