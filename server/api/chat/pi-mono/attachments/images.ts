@@ -85,8 +85,8 @@ export async function getImagesForAgent(
 ): Promise<ImageContent[]> {
   const images: ImageContent[] = []
 
-  for (const fileId of imageFileIds) {
-    const imageData = await readImageFile(fileId, email)
+  for (let i = 0; i <= imageFileIds.length; i++) {
+    const imageData = await readImageFile(imageFileIds[i], email)
     if (imageData) {
       images.push({
         type: "image",
