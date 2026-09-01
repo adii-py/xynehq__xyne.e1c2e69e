@@ -104,12 +104,7 @@ export const StartOAuth = async (c: Context) => {
   // @ts-ignore
   const { app }: OAuthStartQuery = c.req.valid("query")
   Logger.info(`${sub} started ${app} OAuth`)
-  const userRes = await getUserByEmail(db, sub)
-  if(!userRes || !userRes.length) {
-    Logger.error('Could not find user by email when starting OAuth')
-    throw new NoUserFound({})
-  }
-  const provider = await getOAuthProvider(db, userRes[0].id, app)
+  const provider = await getOAuthProvider(db, app)
   const url = await getAuthorizationUrl(c, app, provider)
   return c.redirect(url.toString())
 }
