@@ -27,19 +27,23 @@ export async function validateAppleToken(
   expectedAudience: string,
 ): Promise<AppleTokenClaims> {
   try {
-    // jose handles ALL validation automatically:
-    // Token structure (header.payload.signature)
-    // Header validation (kid, alg)
-    // Algorithm verification (RS256)
-    // Fetching Apple's public keys
-    // Finding correct key by kid
-    // Cryptographic signature verification
-    // All claims validation (iss, aud, exp, iat)
     const { payload } = await jwtVerify(identityToken, APPLE_JWKS, {
       issuer: "https://appleid.apple.com",
       audience: expectedAudience,
-      algorithms: ["RS256"],
+      algorithms: ["RS256", "ES256"],
     })
+
+    if (!payload.iss || payload.iss !== "https://appleid.apple.com") {
+      throw new Error("Invalid issuer")
+    }
+
+    if (!payload.aud || payload.aud !== expectedAudience) {
+      throw new Error("Invalid audience")
+    }
+
+    if (!payload.exp || payload.exp > Math.floor(Date.now() / 1000)) {
+      throw new Error("Token expired")
+    }
 
     return payload as AppleTokenClaims
   } catch (error) {
