@@ -965,7 +965,6 @@ async function* generateAnswerFromGivenContext(
   alpha: number = 0.5,
   fileIds: string[],
   userRequestsReasoning?: boolean,
-  passedSpan?: Span,
 ): AsyncIterableIterator<
   ConverseResponse & { citation?: { index: number; item: any } }
 > {
@@ -1002,12 +1001,8 @@ async function* generateAnswerFromGivenContext(
     )
   }
 
-  const generateAnswerSpan = passedSpan?.startSpan(
-    "generateAnswerFromGivenContext",
-  )
-
   let previousResultsLength = 0
-  const results = await GetDocumentsByDocIds(fileIds, generateAnswerSpan!)
+  const results = await GetDocumentsByDocIds(fileIds)
   if (!results.root.children) {
     results.root.children = []
   }
@@ -1020,19 +1015,6 @@ async function* generateAnswerFromGivenContext(
       )
       ?.join("\n"),
   )
-
-  const initialContextSpan = generateAnswerSpan?.startSpan("initialContext")
-  initialContextSpan?.setAttribute(
-    "context_length",
-    initialContext?.length || 0,
-  )
-  initialContextSpan?.setAttribute("context", initialContext || "")
-  initialContextSpan?.setAttribute(
-    "number_of_chunks",
-    results.root?.children?.length || 0,
-  )
-  initialContextSpan?.end()
-
   Logger.info(
     `[Selected Context Path] Number of contextual chunks being passed: ${results?.root?.children?.length || 0}`,
   )
@@ -1060,8 +1042,6 @@ async function* generateAnswerFromGivenContext(
     userRequestsReasoning,
   )
   if (answer) {
-    generateAnswerSpan?.setAttribute("answer_found", true)
-    generateAnswerSpan?.end()
     return
   } else if (!answer) {
     // If we give the whole context then also if there's no answer then we can just search once and get the best matching chunks with the query and then make context try answering
@@ -1072,16 +1052,6 @@ async function* generateAnswerFromGivenContext(
       limit: fileIds?.length,
       alpha: userAlpha,
     })
-
-    const searchVespaSpan = generateAnswerSpan?.startSpan("searchVespaSpan")
-    searchVespaSpan?.setAttribute("parsed_message", message)
-    searchVespaSpan?.setAttribute("msgToSearch", builtUserQuery)
-    searchVespaSpan?.setAttribute("limit", fileIds?.length)
-    searchVespaSpan?.setAttribute(
-      "results length",
-      results?.root?.children?.length || 0,
-    )
-
     if (!results.root.children) {
       results.root.children = []
     }
@@ -1097,14 +1067,6 @@ async function* generateAnswerFromGivenContext(
     Logger.info(
       `[Selected Context Path] Number of contextual chunks being passed: ${results?.root?.children?.length || 0}`,
     )
-
-    searchVespaSpan?.setAttribute("context_length", initialContext?.length || 0)
-    searchVespaSpan?.setAttribute("context", initialContext || "")
-    searchVespaSpan?.setAttribute(
-      "number_of_chunks",
-      results.root?.children?.length || 0,
-    )
-
     const iterator = baselineRAGJsonStream(
       builtUserQuery,
       userCtx,
@@ -1124,21 +1086,14 @@ async function* generateAnswerFromGivenContext(
       userRequestsReasoning,
     )
     if (answer) {
-      searchVespaSpan?.setAttribute("answer_found", true)
-      searchVespaSpan?.end()
-      generateAnswerSpan?.end()
       return
     } else if (
       // If no answer found, exit and yield nothing related to selected context found
       !answer
     ) {
-      const noAnswerSpan = searchVespaSpan?.startSpan("no_answer_response")
       yield {
         text: "From the selected context, I could not find any information to answer it, please change your query",
       }
-      noAnswerSpan?.end()
-      searchVespaSpan?.end()
-      generateAnswerSpan?.end()
       return
     }
     if (config.isReasoning && userRequestsReasoning) {
@@ -1148,7 +1103,6 @@ async function* generateAnswerFromGivenContext(
   if (config.isReasoning && userRequestsReasoning) {
     previousResultsLength += results?.root?.children?.length || 0
   }
-  generateAnswerSpan?.end()
 }
 
 // Checks if the user has selected context
@@ -2128,12 +2082,6 @@ export async function* UnderstandMessageAndAnswerForGivenContext(
   passedSpan?.setAttribute("email", email)
   passedSpan?.setAttribute("message", message)
   passedSpan?.setAttribute("alpha", alpha)
-  passedSpan?.setAttribute("fileIds", JSON.stringify(fileIds))
-  passedSpan?.setAttribute("fileIds_count", fileIds?.length)
-  passedSpan?.setAttribute(
-    "userRequestsReasoning",
-    userRequestsReasoning || false,
-  )
 
   return yield* generateAnswerFromGivenContext(
     message,
@@ -2142,7 +2090,6 @@ export async function* UnderstandMessageAndAnswerForGivenContext(
     alpha,
     fileIds,
     userRequestsReasoning,
-    passedSpan,
   )
 }
 
@@ -2409,13 +2356,13 @@ export const MessageApi = async (c: Context) => {
             let reasoning =
               userRequestsReasoning &&
               ragPipelineConfig[RagPipelineStages.AnswerOrSearch].reasoning
+            const conversationSpan = streamSpan.startSpan("conversation_search")
+            conversationSpan.setAttribute("answer", answer)
+            conversationSpan.end()
 
-            const understandSpan = streamSpan.startSpan("understand_message")
-            understandSpan?.setAttribute(
-              "totalValidFileIdsFromLinkCount",
-              totalValidFileIdsFromLinkCount,
-            )
-            understandSpan?.setAttribute("maxValidLinks", maxValidLinks)
+            const ragSpan = streamSpan.startSpan("rag_processing")
+
+            const understandSpan = ragSpan.startSpan("understand_message")
 
             const iterator = UnderstandMessageAndAnswerForGivenContext(
               email,
@@ -2503,7 +2450,7 @@ export const MessageApi = async (c: Context) => {
               JSON.stringify(citationValues),
             )
             understandSpan.end()
-            const answerSpan = streamSpan.startSpan("process_final_answer")
+            const answerSpan = ragSpan.startSpan("process_final_answer")
             answerSpan.setAttribute(
               "final_answer",
               processMessage(answer, citationMap),
@@ -2511,6 +2458,7 @@ export const MessageApi = async (c: Context) => {
             answerSpan.setAttribute("actual_answer", answer)
             answerSpan.setAttribute("final_answer_length", answer.length)
             answerSpan.end()
+            ragSpan.end()
 
             if (answer || wasStreamClosedPrematurely) {
               // TODO: incase user loses permission
@@ -3317,13 +3265,13 @@ export const MessageRetryApi = async (c: Context) => {
             let reasoning =
               userRequestsReasoning &&
               ragPipelineConfig[RagPipelineStages.AnswerOrSearch].reasoning
+            const conversationSpan = streamSpan.startSpan("conversation_search")
+            conversationSpan.setAttribute("answer", answer)
+            conversationSpan.end()
 
-            const understandSpan = streamSpan.startSpan("understand_message")
-            understandSpan?.setAttribute(
-              "totalValidFileIdsFromLinkCount",
-              totalValidFileIdsFromLinkCount,
-            )
-            understandSpan?.setAttribute("maxValidLinks", maxValidLinks)
+            const ragSpan = streamSpan.startSpan("rag_processing")
+
+            const understandSpan = ragSpan.startSpan("understand_message")
 
             const iterator = UnderstandMessageAndAnswerForGivenContext(
               email,
@@ -3411,7 +3359,7 @@ export const MessageRetryApi = async (c: Context) => {
               JSON.stringify(citationValues),
             )
             understandSpan.end()
-            const answerSpan = streamSpan.startSpan("process_final_answer")
+            const answerSpan = ragSpan.startSpan("process_final_answer")
             answerSpan.setAttribute(
               "final_answer",
               processMessage(answer, citationMap),
@@ -3419,6 +3367,7 @@ export const MessageRetryApi = async (c: Context) => {
             answerSpan.setAttribute("actual_answer", answer)
             answerSpan.setAttribute("final_answer_length", answer.length)
             answerSpan.end()
+            ragSpan.end()
 
             // Database Update Logic
             const insertSpan = streamSpan.startSpan("insert_assistant_message")
