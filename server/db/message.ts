@@ -95,10 +95,10 @@ export const getChatMessagesUntilCompaction = async (
         eq(messages.isSummary, false),
       ),
     )
-    .orderBy(asc(messages.createdAt))
+    .orderBy(desc(messages.createdAt))
     .limit(limit)
 
-  return z.array(selectMessageSchema).parse(messagesArr)
+  return z.array(selectMessageSchema).parse(messagesArr.reverse())
 }
 
 export const getChatMessagesWithAuth = async (
