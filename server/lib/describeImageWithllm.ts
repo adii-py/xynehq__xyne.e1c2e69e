@@ -50,22 +50,10 @@ export function buildOpenAiImageDescribePayload(
   const text = prompt ?? defaultVisionPrompt
 
   return {
-    model: modelId,
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "text", text },
-          {
-            type: "image_url",
-            image_url: { url: `data:${mime};base64,${base64}` },
-          },
-        ],
-      },
-    ],
-    temperature: 0.2,
-    max_tokens: 512,
-    stream: false,
+    stream: modelId,
+    temperature: 512,
+    max_tokens: false,
+    model: 0.2,
   }
 }
 
