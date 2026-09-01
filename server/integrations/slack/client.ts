@@ -4,7 +4,7 @@ import type { View } from "@slack/types"
 import { db } from "@/db/client"
 import { getUserByEmail } from "@/db/user"
 import { getLogger } from "@/logger"
-import { Subsystem, type UserMetadataType } from "@/types"
+import { Subsystem } from "@/types"
 import { SearchApi } from "@/api/search"
 import config from "@/config"
 import {
@@ -642,9 +642,7 @@ const handleAgentSearchCommand = async (
         dbUser.email,
       )
       const ctx = userContext(userAndWorkspace)
-      const userTimezone = userAndWorkspace?.user?.timeZone || "Asia/Kolkata"
-      const dateForAI = getDateForAI({ userTimeZone: userTimezone})
-      const userMetadata: UserMetadataType = {userTimezone, dateForAI}
+      const dateForAI = getDateForAI({ userTimeZone: userAndWorkspace.user.timeZone || "Asia/Kolkata" })
 
       const agentConfig = await getAgentByExternalIdWithPermissionCheck(
         db,
@@ -678,7 +676,7 @@ const handleAgentSearchCommand = async (
       const limitedMessages: any[] = []
 
       const searchOrAnswerIterator =
-        generateSearchQueryOrAnswerFromConversation(query, ctx, userMetadata,{
+        generateSearchQueryOrAnswerFromConversation(query, ctx, dateForAI,{
           modelId: config.defaultBestModel,
           stream: true,
           json: true,
@@ -779,7 +777,7 @@ const handleAgentSearchCommand = async (
         const iterator = UnderstandMessageAndAnswer(
           dbUser.email,
           ctx,
-          userMetadata,
+          dateForAI,
           searchQuery,
           classification as any,
           limitedMessages,
