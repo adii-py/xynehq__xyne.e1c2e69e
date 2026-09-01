@@ -412,17 +412,11 @@ async function processFileJob(jobData: FileProcessingJob, startTime: number) {
           mergeCollectionItemMetadata(file.metadata, {
             originalFileName: file.originalName || file.fileName,
             uploadedBy: file.uploadedByEmail || "system",
-            chunksCount:
-              processingResult.chunks.length +
-              processingResult.image_chunks.length,
+            chunksCount: processingResult.chunks.length,
             imageChunksCount: processingResult.image_chunks.length,
-            tocChunksCount: (processingResult.toc_chunks || []).length,
             processingMethod: getBaseMimeType(file.mimeType || "text/plain"),
-            ...(processingResult.processingMethod && {
-              pdfProcessingMethod: processingResult.processingMethod,
-            }),
-            ...(pageTitle && { pageTitle }),
             lastModified: Date.now(),
+            ...(pageTitle && { pageTitle }),
             ...("sheetName" in processingResult && {
               sheetName: (processingResult as SheetProcessingResult).sheetName,
               sheetIndex: (processingResult as SheetProcessingResult)
@@ -448,21 +442,8 @@ async function processFileJob(jobData: FileProcessingJob, startTime: number) {
         processingResult.chunks.length + processingResult.image_chunks.length
     }
 
-    // Update status to completed with processing method metadata
+    // Update status to completed
     const chunksCount = totalChunksCount
-
-    // Prepare metadata for database record - use last processing result for method info
-    const lastResult = processingResults[processingResults.length - 1]
-    const dbMetadata = mergeCollectionItemMetadata(file.metadata, {
-      chunksCount,
-      imageChunksCount: processingResults.reduce(
-        (sum, r) => sum + r.image_chunks.length,
-        0,
-      ),
-      ...(lastResult.processingMethod && {
-        pdfProcessingMethod: lastResult.processingMethod,
-      }),
-    })
 
     await db
       .update(collectionItems)
@@ -470,11 +451,9 @@ async function processFileJob(jobData: FileProcessingJob, startTime: number) {
         vespaDocId: newVespaDocId,
         uploadStatus: UploadStatus.COMPLETED,
         statusMessage: `Successfully processed: ${chunksCount} chunks extracted from ${file.fileName}`,
-        metadata: dbMetadata,
         processedAt: new Date(),
         updatedAt: new Date(),
       })
-      .where(eq(collectionItems.id, fileId))
 
     // Trigger parent status update after file completion
     if (file.parentId) {

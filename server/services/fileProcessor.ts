@@ -1,9 +1,11 @@
 import { getErrorMessage } from "@/utils"
 import { chunkDocument } from "@/chunks"
+// import { extractTextAndImagesWithChunksFromPDF } from "@/pdf
+
 import { extractTextAndImagesWithChunksFromDocx } from "@/docxChunks"
 import { extractTextAndImagesWithChunksFromPptx } from "@/pptChunks"
+import { chunkByOCRFromBuffer } from "@/lib/chunkByOCR"
 import { type ChunkMetadata } from "@/types"
-import { PdfProcessor, type PdfProcessingMethod } from "@/lib/pdfProcessor"
 import { chunkSheetWithHeaders } from "@/sheetChunk"
 import * as XLSX from "xlsx"
 import {
@@ -19,11 +21,6 @@ const Logger = getLogger(Subsystem.Ingest).child({
   module: "fileProcessor",
 })
 
-export {
-  type PdfProcessingMethod,
-  type ProcessingResultDraft,
-} from "@/lib/pdfProcessor"
-
 export interface ProcessingResult {
   chunks: string[]
   chunks_pos: number[]
@@ -32,7 +29,6 @@ export interface ProcessingResult {
   chunks_map: ChunkMetadata[]
   image_chunks_map: ChunkMetadata[]
   toc_chunks?: string[]
-  processingMethod?: PdfProcessingMethod
   documentOutline?: string
 }
 
@@ -46,6 +42,7 @@ export interface SheetProcessingResult extends ProcessingResult {
 type ProcessingResultArray = (ProcessingResult | SheetProcessingResult)[]
 
 export class FileProcessorService {
+
   static async processFile(
     buffer: Buffer,
     mimeType: string,
@@ -54,7 +51,6 @@ export class FileProcessorService {
     storagePath?: string,
     extractImages: boolean = false,
     describeImages: boolean = false,
-    useOCR: boolean = true,
   ): Promise<ProcessingResultArray> {
     const baseMimeType = getBaseMimeType(mimeType || "text/plain")
     let chunks: string[] = []
@@ -64,18 +60,9 @@ export class FileProcessorService {
 
     try {
       if (baseMimeType === "application/pdf") {
-        // Use the modular PDF processor with fallback logic
-        // It returns a complete result, no need to finalize again
-        const pdfResult = await PdfProcessor.processWithFallback(
-          buffer,
-          fileName,
-          vespaDocId,
-          extractImages,
-          describeImages,
-          useOCR,
-        )
-        // Wrap in array to match return type
-        return [pdfResult]
+        // Redirect PDF processing to OCR
+        const result = await chunkByOCRFromBuffer(buffer, fileName, vespaDocId)
+        return [result]
       } else if (isDocxFile(baseMimeType)) {
         // Process DOCX
         const result = await extractTextAndImagesWithChunksFromDocx(
@@ -169,6 +156,7 @@ export class FileProcessorService {
             chunks_pos = chunks.map((_, idx) => idx)
           }
         } catch {
+          // If text extraction fails, create a basic chunk with file info
           chunks = [
             `File: ${fileName}, Type: ${baseMimeType}, Size: ${buffer.length} bytes`,
           ]
@@ -176,12 +164,14 @@ export class FileProcessorService {
         }
       }
     } catch (error) {
+      // Log the processing failure with error details and context
       Logger.error(
         error,
         `File processing failed for ${fileName} (${baseMimeType}, ${buffer.length} bytes)`,
       )
 
       // Re-throw the error to ensure proper error handling upstream
+      // This allows callers to handle failures appropriately (retries, status updates, etc.)
       throw new Error(
         `Failed to process file "${fileName}": ${getErrorMessage(error)}`,
       )
@@ -190,17 +180,16 @@ export class FileProcessorService {
     // For non-PDF files, create empty chunks_map and image_chunks_map for backward compatibility
     const chunks_map: ChunkMetadata[] = chunks.map((_, index) => ({
       chunk_index: index,
-      page_numbers: [],
-      block_labels: ["text"],
+      page_numbers: [-1], // Default to page -1 for non-PDF files
+      block_labels: ["text"], // Default block label
     }))
 
     const image_chunks_map: ChunkMetadata[] = image_chunks.map((_, index) => ({
-      chunk_index: index,
-      page_numbers: [],
-      block_labels: ["image"],
+      chunk_index: index, // Local indexing for image chunks array
+      page_numbers: [-1], // Default to page -1 for non-PDF files
+      block_labels: ["image"], // Default block label
     }))
 
-    // Wrap in array to match return type
     return [
       {
         chunks,
@@ -208,8 +197,8 @@ export class FileProcessorService {
         image_chunks,
         image_chunks_pos,
         toc_chunks: [],
-        chunks_map: chunks_map,
-        image_chunks_map: image_chunks_map,
+        chunks_map,
+        image_chunks_map,
       },
     ]
   }

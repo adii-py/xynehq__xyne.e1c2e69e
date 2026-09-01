@@ -592,7 +592,7 @@ function createInFlightState(
   const state: InFlightState = {
     batch,
     promise: Promise.resolve({} as BatchDispatchResult),
-    done: false,
+done: false,
   }
 
   state.promise = processBatch(batch, options)
