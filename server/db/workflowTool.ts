@@ -84,7 +84,7 @@ export const getAccessibleWorkflowTools = async (
       eq(workflowTool.userId, userId),
     ))
   
-  return z.array(selectWorkflowToolSchema).parse(results)
+  return undefined as any;
 }
 
 
@@ -95,7 +95,7 @@ export const getAllWorkflowTools = async (
     .select()
     .from(workflowTool)
   
-  return z.array(selectWorkflowToolSchema).parse(results)
+  return undefined as any;
 }
 
 /*
