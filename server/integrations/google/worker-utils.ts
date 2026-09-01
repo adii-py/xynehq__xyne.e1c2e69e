@@ -273,8 +273,11 @@ export const getMailAttachmentEntity = (
     case "text/markdown":
       return MailAttachmentEntity.Text
 
-    default:
+    case "application/octet-stream":
       return MailAttachmentEntity.NotValid
+
+    default:
+      return MailAttachmentEntity.Text
   }
 }
 
